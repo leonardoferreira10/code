@@ -152,15 +152,22 @@ servings and steps, so it is available offline. **Regenerate** asks for another 
 the same selection; if the request fails the
 selection is kept and **Try again** repeats it.
 
-The recipe comes from [Google Gemini](https://ai.google.dev/gemini-api/docs). Create a free
-key at https://aistudio.google.com/apikey and put it in `.env.local` (ignored by Git), then
-restart `npm run dev`:
+The recipe comes from a GenAI model reached through [OpenRouter](https://openrouter.ai/docs)
+(OpenAI-compatible Chat Completions API). Create a free key at https://openrouter.ai/keys
+(no credit card needed for the `:free` models) and put it in `.env.local` (ignored by Git),
+then restart `npm run dev`:
 
 ```sh
 VITE_GENAI_API_KEY=your-key
-# optional, default gemini-2.5-flash
-VITE_GENAI_MODEL=gemini-2.5-flash
+# optional, these are the defaults
+VITE_GENAI_BASE_URL=https://openrouter.ai/api/v1
+VITE_GENAI_MODEL=google/gemma-4-31b-it:free
 ```
+
+Free models change over time and have rate limits; if the model is no longer available,
+choose another `:free` model at https://openrouter.ai/models and update `VITE_GENAI_MODEL`.
+Another OpenAI-compatible provider can be used by changing `VITE_GENAI_BASE_URL`. When a
+request fails, the reason returned by the API is logged in the browser console.
 
 Without a key, a built-in generator (`src/utils/localChef.js`) creates the recipe from the
 same request, without internet. Its result is always the same for the same selection, which

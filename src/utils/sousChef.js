@@ -123,6 +123,21 @@ export function buildPrompt(request) {
     .join('\n')
 }
 
+/**
+ * Reads the JSON object in the model's answer, which may come inside a ```json block or
+ * with some text around it. Returns null when there is no valid object.
+ */
+export function extractJson(answer) {
+  const start = answer.indexOf('{')
+  const end = answer.lastIndexOf('}')
+  if (start === -1 || end < start) return null
+  try {
+    return JSON.parse(answer.slice(start, end + 1))
+  } catch {
+    return null
+  }
+}
+
 // True when the recipe ingredient is one of the leftovers ("Onion" matches "½ onion").
 export function isLeftover(name, leftoverNames) {
   const ingredient = ` ${normalizeIngredient(name)} `

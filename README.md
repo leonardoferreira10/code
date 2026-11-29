@@ -159,13 +159,15 @@ then restart `npm run dev`:
 
 ```sh
 VITE_GENAI_API_KEY=your-key
-# optional, these are the defaults
 VITE_GENAI_BASE_URL=https://openrouter.ai/api/v1
-VITE_GENAI_MODEL=google/gemma-4-31b-it:free
+VITE_GENAI_MODEL=openrouter/free
 ```
 
-Free models change over time and have rate limits; if the model is no longer available,
-choose another `:free` model at https://openrouter.ai/models and update `VITE_GENAI_MODEL`.
+`openrouter/free` lets OpenRouter pick one of the free models that is available at the time,
+which avoids most "too many requests" (429) errors of a single free model. Free models have
+rate limits (about 20 requests per minute and 50 per day on a free account). A specific
+`:free` model from https://openrouter.ai/models can also be set in `VITE_GENAI_MODEL`; if
+the variable is missing, `google/gemma-4-31b-it:free` is used.
 Another OpenAI-compatible provider can be used by changing `VITE_GENAI_BASE_URL`. When a
 request fails, the reason returned by the API is logged in the browser console.
 

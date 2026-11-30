@@ -5,71 +5,79 @@
     :data-recipe-name="recipe.name"
     aria-labelledby="chef-recipe-title"
   >
-    <p class="text-[10px] font-semibold tracking-wider text-neutral-500 uppercase">
+    <p class="w-fit rounded-full bg-lime px-3 py-1.5 text-xs font-semibold text-lime-ink">
       ✦ AI-generated recipe
     </p>
     <h2
       id="chef-recipe-title"
       data-testid="genai-sous-chef-generated-recipe-title"
-      class="text-lg font-bold"
+      class="mt-3 text-[30px] leading-[1.05] font-semibold tracking-[-0.04em]"
     >
       {{ recipe.name }}
     </h2>
-    <p class="text-xs text-neutral-500">Original recipe for the {{ profileName }} profile</p>
-    <p v-if="recipe.description" class="mt-3 text-sm text-neutral-600">
+    <p class="mt-1.5 text-sm text-muted">Original recipe for the {{ profileName }} profile</p>
+    <p v-if="recipe.description" class="mt-3 text-sm text-ink-soft">
       {{ recipe.description }}
     </p>
 
-    <dl class="mt-4 grid grid-cols-4 gap-2 text-center">
+    <dl class="mt-5 grid grid-cols-4 gap-2 text-center">
       <div
         v-for="fact in facts"
         :key="fact.label"
-        class="flex flex-col-reverse rounded-lg border border-neutral-300 p-2"
+        class="card flex flex-col-reverse rounded-[20px] bg-surface px-1 py-3"
       >
-        <dt class="text-[11px] text-neutral-500">{{ fact.label }}</dt>
-        <dd class="text-sm font-bold">{{ fact.value }}</dd>
+        <dt class="mt-0.5 text-[11px] text-muted">{{ fact.label }}</dt>
+        <dd class="text-base font-semibold tracking-tight">{{ fact.value }}</dd>
       </div>
     </dl>
 
     <slot name="badges" />
 
-    <section class="mt-5" aria-labelledby="chef-ingredients-title">
-      <h3 id="chef-ingredients-title" class="text-sm font-semibold">
+    <section class="mt-6" aria-labelledby="chef-ingredients-title">
+      <h3 id="chef-ingredients-title" class="px-1 text-sm font-semibold">
         Ingredients ({{ recipe.ingredients.length }})
       </h3>
-      <p class="text-xs text-neutral-500">For {{ formatServings(recipe.servings) }}</p>
-      <ul data-testid="genai-sous-chef-generated-ingredients-list" class="mt-2 space-y-1.5">
+      <p class="px-1 text-xs text-muted">For {{ formatServings(recipe.servings) }}</p>
+      <ul data-testid="genai-sous-chef-generated-ingredients-list" class="mt-2.5 grid gap-2">
         <li
           v-for="ingredient in recipe.ingredients"
           :key="ingredient.name"
           data-testid="genai-sous-chef-generated-ingredient-row"
           :data-ingredient-name="ingredient.name"
-          class="flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+          class="card flex items-center gap-2 rounded-[20px] bg-surface px-3.5 py-3 text-sm"
         >
-          <span class="min-w-0 flex-1">{{ ingredient.name }}</span>
+          <span class="min-w-0 flex-1 font-medium">{{ ingredient.name }}</span>
           <span
-            class="rounded px-1.5 py-0.5 text-[10px]"
-            :class="ingredient.leftover ? 'bg-neutral-800 text-white' : 'border border-neutral-300'"
+            class="rounded-full px-2 py-0.5 text-[10px] font-medium"
+            :class="ingredient.leftover ? 'bg-lime text-lime-ink' : 'bg-tile text-muted'"
             >{{ ingredient.leftover ? 'Leftover' : 'Not in pantry' }}</span
           >
-          <span class="w-20 text-right font-semibold">{{ ingredient.measure }}</span>
+          <span class="w-20 text-right text-xs font-medium text-ink-soft">{{
+            ingredient.measure
+          }}</span>
         </li>
       </ul>
     </section>
 
-    <section class="mt-5" aria-labelledby="chef-steps-title">
-      <h3 id="chef-steps-title" class="text-sm font-semibold">Steps ({{ recipe.steps.length }})</h3>
-      <ol data-testid="genai-sous-chef-generated-steps-list" class="mt-2 space-y-3">
-        <li v-for="(step, index) in recipe.steps" :key="index" class="flex gap-3 text-sm">
+    <section class="mt-6" aria-labelledby="chef-steps-title">
+      <h3 id="chef-steps-title" class="px-1 text-sm font-semibold">
+        Steps ({{ recipe.steps.length }})
+      </h3>
+      <ol data-testid="genai-sous-chef-generated-steps-list" class="mt-2.5 grid gap-2">
+        <li
+          v-for="(step, index) in recipe.steps"
+          :key="index"
+          class="card flex gap-3 rounded-[20px] bg-surface p-3.5 text-sm"
+        >
           <span
-            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-xs font-semibold text-white"
+            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white"
             >{{ index + 1 }}</span
           >
           <span>
             {{ step.text }}
             <span
               v-if="step.minutes"
-              class="mt-1 block w-fit rounded border border-neutral-300 px-1.5 text-[11px] text-neutral-500"
+              class="mt-1.5 block w-fit rounded-full bg-tile px-2 py-0.5 text-[11px] text-ink-soft"
               >⏱ {{ step.minutes }} min</span
             >
           </span>
@@ -77,7 +85,7 @@
       </ol>
     </section>
 
-    <p class="mt-4 text-xs text-neutral-500">
+    <p class="mt-4 rounded-[18px] bg-tile p-3.5 text-xs text-muted">
       ⓘ AI-generated content. Check ingredients against allergies before cooking.
       <template v-if="recipe.source === 'local'">
         Created by the built-in chef (no GenAI API key configured).

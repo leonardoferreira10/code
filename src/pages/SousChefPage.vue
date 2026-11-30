@@ -5,13 +5,13 @@
 -->
 <template>
   <DashboardLayout>
-    <div data-testid="genai-sous-chef-screen" class="mx-auto max-w-2xl">
+    <div data-testid="genai-sous-chef-screen" class="mx-auto mt-4 max-w-2xl md:mt-2">
       <RecipesTabs />
-      <p class="text-[10px] font-semibold tracking-wider text-neutral-500 uppercase">
-        GenAI Sous-Chef
-      </p>
-      <h1 class="text-xl font-bold md:text-2xl">{{ TITLES[status] }}</h1>
-      <p class="mt-1 mb-4 text-sm text-neutral-500">
+      <p class="text-sm text-muted">GenAI Sous-Chef</p>
+      <h1 class="mt-1 text-[40px] leading-[1.02] font-semibold tracking-[-0.045em] md:text-5xl">
+        {{ TITLES[status] }}
+      </h1>
+      <p class="mt-2 mb-5 text-sm text-muted">
         Turn leftovers into an original recipe when the catalog has no match.
       </p>
       <ChefProgress :current="PROGRESS[status]" />
@@ -32,7 +32,7 @@
           :removed="request.removed"
         />
 
-        <p v-if="!canGenerate" class="mt-5 text-xs text-neutral-500">
+        <p v-if="!canGenerate" class="mt-6 px-1 text-xs text-muted">
           ⓘ Select at least one ingredient that fits the {{ profile.name }} profile to continue.
         </p>
         <BaseButton
@@ -46,9 +46,9 @@
       </form>
 
       <section v-else-if="status === 'loading'" class="mt-5 space-y-4" aria-busy="true">
-        <div class="rounded-xl border border-dashed border-neutral-300 px-5 py-8 text-center">
+        <div class="rounded-[26px] border border-dashed border-hairline px-5 py-10 text-center">
           <p class="font-semibold">The Sous-Chef is cooking up an idea</p>
-          <p class="mt-1 text-xs text-neutral-500">
+          <p class="mt-1 text-xs text-muted">
             Combining your leftovers into an original dish. This usually takes a few seconds.
           </p>
         </div>
@@ -57,13 +57,13 @@
       </section>
 
       <section v-else-if="status === 'error'" class="mt-5 space-y-4" role="alert">
-        <div class="rounded-xl border border-neutral-700 p-4">
-          <p class="font-semibold">The Sous-Chef is unavailable</p>
-          <p class="mt-1 text-sm text-neutral-600">{{ error }}</p>
-          <p class="mt-1 text-xs text-neutral-500">Your selection was kept.</p>
+        <div class="card rounded-[26px] bg-surface p-4 ring-1 ring-status-today/30">
+          <p class="font-semibold text-status-today">The Sous-Chef is unavailable</p>
+          <p class="mt-1 text-sm text-ink-soft">{{ error }}</p>
+          <p class="mt-1 text-xs text-muted">Your selection was kept.</p>
         </div>
         <ChefRequestSummary :request="sentRequest" />
-        <p class="text-xs text-neutral-500">
+        <p class="px-1 text-xs text-muted">
           ⓘ Catalog recipes stay available in Recipes → Catalog recipes.
         </p>
         <div class="grid grid-cols-2 gap-2">
@@ -79,7 +79,7 @@
               <li
                 v-for="badge in constraintBadges(sentRequest.profile)"
                 :key="badge"
-                class="rounded border border-neutral-300 px-2 py-0.5 text-[11px] text-neutral-600"
+                class="rounded-full bg-surface px-3 py-1 text-xs text-ink-soft ring-1 ring-hairline"
               >
                 ✓ {{ badge }}
               </li>
@@ -89,7 +89,7 @@
         <p
           v-if="book.isSaved(recipe.id)"
           role="status"
-          class="mt-5 flex items-center justify-between rounded-lg bg-neutral-800 px-3 py-2 text-xs font-semibold text-white"
+          class="mt-5 flex items-center justify-between rounded-full bg-ink px-4 py-2.5 text-xs font-medium text-white"
         >
           ✓ Saved to Recipe Book · AI creations
           <RouterLink :to="{ name: 'book' }" class="underline underline-offset-2">View</RouterLink>

@@ -1,57 +1,51 @@
 <!-- US-28: chooses the pantry leftovers (expiring items first) and extra scraps for the chef. -->
 <template>
   <section aria-labelledby="chef-leftovers-title">
-    <h2 id="chef-leftovers-title" class="font-semibold">Leftovers</h2>
-    <p class="text-xs text-neutral-500">Select the leftovers the chef must combine.</p>
+    <h2 id="chef-leftovers-title" class="text-xl font-semibold tracking-tight">Leftovers</h2>
+    <p class="text-xs text-muted">Select the leftovers the chef must combine.</p>
 
-    <p v-if="!items.length" class="mt-3 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">
+    <p v-if="!items.length" class="mt-3 rounded-[18px] bg-tile p-3.5 text-xs text-muted">
       Your pantry is empty. Add items to the pantry or type the scraps you have below.
     </p>
 
     <div data-testid="genai-sous-chef-pantry-ingredients-list">
       <div v-for="group in groups" :key="group.title" class="mt-4">
-        <div class="flex items-baseline justify-between">
+        <div class="flex items-baseline justify-between px-1">
           <h3 class="text-sm font-semibold">{{ group.title }}</h3>
-          <span class="text-xs text-neutral-500">{{ group.hint }}</span>
+          <span class="text-xs text-muted">{{ group.hint }}</span>
         </div>
-        <ul class="mt-2 space-y-2">
+        <ul class="mt-2.5 grid gap-2">
           <li v-for="item in group.items" :key="item.id">
             <button
               type="button"
               data-testid="genai-sous-chef-ingredient-option"
               :data-ingredient-name="item.name"
               :aria-pressed="isSelected(item)"
-              class="flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left"
-              :class="
-                isSelected(item) ? 'border-2 border-neutral-800' : 'border-neutral-300 bg-white'
-              "
+              class="card pressable flex w-full items-center gap-3 rounded-[20px] bg-surface p-3 pr-4 text-left ring-2"
+              :class="isSelected(item) ? 'ring-ink' : 'ring-transparent hover:ring-hairline'"
               @click="toggle(item)"
             >
               <span
                 aria-hidden="true"
-                class="flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px]"
-                :class="
-                  isSelected(item)
-                    ? 'border-neutral-800 bg-neutral-800 text-white'
-                    : 'border-neutral-400'
-                "
+                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px]"
+                :class="isSelected(item) ? 'bg-ink text-white' : 'bg-tile'"
                 >{{ isSelected(item) ? '✓' : '' }}</span
               >
               <span class="min-w-0 flex-1">
-                <span class="block text-sm font-semibold">{{ item.name }}</span>
-                <span class="block text-xs text-neutral-500">{{ detail(item) }}</span>
+                <span class="block text-[15px] font-semibold tracking-tight">{{ item.name }}</span>
+                <span class="block text-xs text-muted">{{ detail(item) }}</span>
               </span>
-              <span class="text-xs text-neutral-700">{{ quantityLabel(item) }}</span>
+              <span class="text-xs text-ink-soft">{{ quantityLabel(item) }}</span>
             </button>
           </li>
         </ul>
       </div>
     </div>
 
-    <form class="mt-5" novalidate @submit.prevent="addScrap">
-      <div class="flex items-baseline justify-between">
+    <form class="mt-6" novalidate @submit.prevent="addScrap">
+      <div class="flex items-baseline justify-between px-1">
         <label for="chef-scrap" class="text-sm font-semibold">Other scraps</label>
-        <span class="text-xs text-neutral-500">Not in pantry</span>
+        <span class="text-xs text-muted">Not in pantry</span>
       </div>
       <div class="mt-2 flex gap-2">
         <input
@@ -61,15 +55,15 @@
           autocomplete="off"
           maxlength="40"
           placeholder="e.g. half an onion"
-          class="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800"
+          class="card h-12 min-w-0 flex-1 rounded-full bg-surface px-4 text-sm ring-1 ring-transparent outline-none placeholder:text-muted focus:ring-2 focus:ring-ink"
         />
         <BaseButton type="submit" variant="secondary" :disabled="!scrap.trim()">+ Add</BaseButton>
       </div>
-      <ul v-if="scraps.length" class="mt-2 flex flex-wrap gap-1.5" aria-label="Other scraps">
+      <ul v-if="scraps.length" class="mt-2.5 flex flex-wrap gap-1.5" aria-label="Other scraps">
         <li v-for="name in scraps" :key="name">
           <button
             type="button"
-            class="rounded-full bg-neutral-800 px-3 py-1 text-xs font-semibold text-white"
+            class="pressable rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-white"
             :aria-label="`Remove ${name}`"
             @click="scraps = scraps.filter((entry) => entry !== name)"
           >

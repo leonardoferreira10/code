@@ -1,16 +1,16 @@
 <!-- US-28: Leftovers → Preferences → Recipe progress shown at the top of the Sous-Chef. -->
 <template>
-  <ol class="flex gap-4 border-b border-neutral-200 pb-3 text-xs" aria-label="Sous-Chef progress">
+  <ol class="flex gap-4 border-b border-hairline pb-4 text-xs" aria-label="Sous-Chef progress">
     <li
       v-for="(label, index) in STEPS"
       :key="label"
       class="flex items-center gap-1.5"
-      :class="index <= current ? 'font-semibold text-neutral-900' : 'text-neutral-400'"
+      :class="index <= current ? 'font-medium text-ink' : 'text-muted'"
       :aria-current="index === current ? 'step' : undefined"
     >
       <span
-        class="flex h-5 w-5 items-center justify-center rounded-full border text-[10px]"
-        :class="index <= current ? 'border-neutral-800 bg-neutral-800 text-white' : ''"
+        class="flex h-6 w-6 items-center justify-center rounded-full text-[11px]"
+        :class="index <= current ? 'bg-ink text-white' : 'bg-surface ring-1 ring-hairline'"
         >{{ index < current ? '✓' : index + 1 }}</span
       >
       {{ label }}

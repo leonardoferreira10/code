@@ -1,8 +1,8 @@
 <!-- US-28: what was sent to the GenAI API, shown while waiting and when it fails. -->
 <template>
-  <dl class="rounded-xl border border-neutral-300 p-4 text-sm">
+  <dl class="card rounded-[26px] bg-surface p-4 text-sm">
     <div v-for="row in rows" :key="row.label" class="flex gap-3 py-1">
-      <dt class="w-24 shrink-0 text-xs text-neutral-500">{{ row.label }}</dt>
+      <dt class="w-24 shrink-0 text-xs text-muted">{{ row.label }}</dt>
       <dd class="min-w-0 font-medium">{{ row.value }}</dd>
     </div>
   </dl>

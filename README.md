@@ -171,10 +171,11 @@ the variable is missing, `google/gemma-4-31b-it:free` is used.
 Another OpenAI-compatible provider can be used by changing `VITE_GENAI_BASE_URL`. When a
 request fails, the reason returned by the API is logged in the browser console.
 
-Without a key, a built-in generator (`src/utils/localChef.js`) creates the recipe from the
-same request, without internet. Its result is always the same for the same selection, which
-also keeps the Katalon tests repeatable. The key is used by the browser, so only use a
-personal development key.
+Recipes are always created by the GenAI model: without a key, without internet or when the
+model fails, the Sous-Chef shows an error, keeps the selection and offers **Try again**. As
+the answers of the model change, tests should check the structure of the recipe (title,
+ingredients, steps, no ingredient against the profile) and not its exact content. The key is
+used by the browser, so only use a personal development key.
 
 ## Recommended IDE Setup
 

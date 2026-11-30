@@ -3,9 +3,9 @@
 //   VITE_GENAI_API_KEY=<key from https://openrouter.ai/keys>
 //   VITE_GENAI_BASE_URL=https://openrouter.ai/api/v1   (optional)
 //   VITE_GENAI_MODEL=google/gemma-4-31b-it:free        (optional)
-// Without a key the built-in generator (src/utils/localChef.js) answers instead.
+// Recipes always come from the GenAI model: without a key or a connection the user gets an
+// error and can try again.
 
-import { createLocalRecipe } from '@/utils/localChef'
 import { violatesProfile } from '@/utils/recipes'
 import { buildPrompt, extractJson, normalizeRecipe } from '@/utils/sousChef'
 
@@ -20,8 +20,6 @@ const env = import.meta.env
 const apiKey = () => env.VITE_GENAI_API_KEY ?? ''
 const baseUrl = () => (env.VITE_GENAI_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '')
 const model = () => env.VITE_GENAI_MODEL || DEFAULT_MODEL
-
-export const usesGenAiApi = () => Boolean(apiKey())
 
 // Message shown to the user for each HTTP status returned by OpenRouter.
 const UNAVAILABLE = 'The AI service is not available right now. Try again in a moment.'
@@ -75,11 +73,13 @@ async function askGenAi(request, signal) {
  * checked against the profile too, because the GenAI model may ignore a constraint.
  */
 export async function generateRecipe(request, { signal } = {}) {
-  const online = usesGenAiApi()
-  const raw = online ? await askGenAi(request, signal) : createLocalRecipe(request)
+  if (!apiKey()) {
+    throw new SousChefError('The AI service is not configured. Add the GenAI API key to the app.')
+  }
+  const raw = await askGenAi(request, signal)
   let recipe
   try {
-    recipe = normalizeRecipe(raw, request, online ? 'genai' : 'local')
+    recipe = normalizeRecipe(raw, request, 'genai')
   } catch {
     throw new SousChefError('The Sous-Chef returned an incomplete recipe. Try again.')
   }

@@ -21,13 +21,16 @@ const apiKey = () => env.VITE_GENAI_API_KEY ?? ''
 const baseUrl = () => (env.VITE_GENAI_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '')
 const model = () => env.VITE_GENAI_MODEL || DEFAULT_MODEL
 
-// Message shown to the user for each HTTP status returned by OpenRouter.
-const UNAVAILABLE = 'The AI service is not available right now. Try again in a moment.'
+// Message shown to the user for each HTTP status returned by OpenRouter (the technical reason
+// is logged in the browser console).
+const UNAVAILABLE = "The Sous-Chef couldn't reach the AI model right now. Try again in a moment."
 const ERROR_MESSAGES = {
-  401: 'The AI service rejected the API key. Check the GenAI configuration of the app.',
-  402: 'The AI service account has no credits for this model. Choose a free model.',
-  404: 'The configured AI model is not available. Choose another model.',
-  429: 'The free AI model received too many requests. Wait a moment and try again.',
+  400: "The Sous-Chef couldn't find the AI model configured in the app.",
+  401: "The Sous-Chef couldn't connect to the AI model: the app's API key was rejected.",
+  402: "The Sous-Chef couldn't use the AI model: the account has no credits for it.",
+  403: "The Sous-Chef couldn't connect to the AI model: the app's API key was rejected.",
+  404: "The Sous-Chef couldn't find the AI model configured in the app.",
+  429: 'The AI model is busy at the moment. Wait a few seconds and try again.',
 }
 
 export const errorMessage = (status) => ERROR_MESSAGES[status] ?? UNAVAILABLE
@@ -51,7 +54,7 @@ async function askGenAi(request, signal) {
   } catch (error) {
     if (signal?.aborted) throw error
     throw new SousChefError(
-      "The AI service didn't respond. Check your internet connection and try again.",
+      "The Sous-Chef couldn't reach the AI model. Check your internet connection and try again.",
     )
   }
 
@@ -74,7 +77,9 @@ async function askGenAi(request, signal) {
  */
 export async function generateRecipe(request, { signal } = {}) {
   if (!apiKey()) {
-    throw new SousChefError('The AI service is not configured. Add the GenAI API key to the app.')
+    throw new SousChefError(
+      "The Sous-Chef couldn't connect to the AI model: the app has no API key configured.",
+    )
   }
   const raw = await askGenAi(request, signal)
   let recipe

@@ -8,8 +8,8 @@
     :to="{ name: item.routeName }"
     :data-testid="item.testId"
     class="group pressable flex items-center rounded-full text-sm text-muted hover:text-ink"
-    :class="spacing"
-    active-class="is-active !bg-ink font-medium !text-white"
+    :class="[spacing, inSection && ACTIVE_CLASS]"
+    :active-class="ACTIVE_CLASS"
   >
     <AppIcon :name="item.icon" class="h-5 w-5" />
     <span :class="compact ? 'sr-only group-[.is-active]:not-sr-only' : ''">{{ item.label }}</span>
@@ -29,13 +29,18 @@
 
 <script setup>
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const props = defineProps({
   item: { type: Object, required: true },
   compact: Boolean,
 })
+
+const ACTIVE_CLASS = 'is-active !bg-ink font-medium !text-white'
+const route = useRoute()
+// Pages inside a section (e.g. the Sous-Chef inside Recipes) keep the section highlighted.
+const inSection = computed(() => route.meta.navSection === props.item.routeName)
 
 const spacing = computed(() =>
   props.compact

@@ -5,6 +5,7 @@
 <template>
   <DashboardLayout>
     <div data-testid="recipe-discovery-screen" class="mt-4 md:mt-2">
+      <RecipesTabs />
       <p class="text-sm text-muted">From what you already have</p>
       <h1 class="mt-1 text-[40px] leading-[1.02] font-semibold tracking-[-0.045em] md:text-5xl">
         Discover <em class="font-medium text-ink-soft">recipes</em>
@@ -153,6 +154,7 @@ import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import RecipeCard from '@/components/recipes/RecipeCard.vue'
+import RecipesTabs from '@/components/recipes/RecipesTabs.vue'
 import RecipeDetailPanel from '@/components/recipes/RecipeDetailPanel.vue'
 import { usePantryStore } from '@/stores/pantry'
 import { useProfilesStore } from '@/stores/profiles'

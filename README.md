@@ -135,6 +135,47 @@ The free API filters by one ingredient at a time, so a search makes one request 
 pantry item and then loads the details of the best candidates (12 results at most).
 An internet connection is needed to search.
 
+## US-28: GenAI Sous-Chef
+
+**Recipes → ✦ GenAI Sous-Chef** turns leftovers into an original recipe. Select pantry
+items (items expiring within 48 hours are listed first under **Use soon**) and/or type
+extra scraps that are not in the pantry, adjust the servings (the active profile's default)
+and tap **Generate Recipe**. The recipe has preparation and cooking times, servings,
+ingredient measurements (leftovers are tagged) and step-by-step instructions.
+The recipe follows the active profile: its lifestyles, allergies and excluded ingredients are
+sent to the GenAI API and shown before generating. Selected leftovers that break the profile
+(e.g. Chicken for a Vegetarian profile) are removed with a warning, and a generated recipe
+that still breaks the profile is rejected (the same rules as US-19, in `src/utils/recipes.js`).
+Switching profile updates the constraints and the default servings.
+**Save Recipe** keeps the recipe in the Recipe Book (category "AI creation"), with its times,
+servings and steps, so it is available offline. **Regenerate** asks for another recipe with
+the same selection; if the request fails the
+selection is kept and **Try again** repeats it.
+
+The recipe comes from a GenAI model reached through [OpenRouter](https://openrouter.ai/docs)
+(OpenAI-compatible Chat Completions API). Create a free key at https://openrouter.ai/keys
+(no credit card needed for the `:free` models) and put it in `.env.local` (ignored by Git),
+then restart `npm run dev`:
+
+```sh
+VITE_GENAI_API_KEY=your-key
+VITE_GENAI_BASE_URL=https://openrouter.ai/api/v1
+VITE_GENAI_MODEL=openrouter/free
+```
+
+`openrouter/free` lets OpenRouter pick one of the free models that is available at the time,
+which avoids most "too many requests" (429) errors of a single free model. Free models have
+rate limits (about 20 requests per minute and 50 per day on a free account). A specific
+`:free` model from https://openrouter.ai/models can also be set in `VITE_GENAI_MODEL`; if
+the variable is missing, `google/gemma-4-31b-it:free` is used.
+Another OpenAI-compatible provider can be used by changing `VITE_GENAI_BASE_URL`. When a
+request fails, the reason returned by the API is logged in the browser console.
+
+Without a key, a built-in generator (`src/utils/localChef.js`) creates the recipe from the
+same request, without internet. Its result is always the same for the same selection, which
+also keeps the Katalon tests repeatable. The key is used by the browser, so only use a
+personal development key.
+
 ## Recommended IDE Setup
 
 [VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).

@@ -36,6 +36,16 @@
           {{ collection.name }}
         </button>
       </li>
+      <li class="shrink-0">
+        <button
+          type="button"
+          data-testid="recipe-save-new-collection-button"
+          :class="chipClass(false)"
+          @click="creating = true"
+        >
+          + New collection
+        </button>
+      </li>
     </ul>
 
     <p v-if="error" role="alert" class="mt-1 px-1 text-xs font-semibold text-status-today">

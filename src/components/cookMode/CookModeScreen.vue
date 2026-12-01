@@ -63,12 +63,26 @@
           </p>
         </article>
       </div>
+
+      <div
+        class="glass m-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex gap-2 rounded-[28px] p-2"
+      >
+        <BaseButton
+          data-testid="cook-mode-next-step-button"
+          class="flex-1"
+          :disabled="isLast"
+          @click="next"
+        >
+          Next Step →
+        </BaseButton>
+      </div>
     </section>
   </Teleport>
 </template>
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref, toRef } from 'vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { useCookMode } from '@/composables/useCookMode'
 
 const props = defineProps({
@@ -77,7 +91,7 @@ const props = defineProps({
 })
 defineEmits(['close'])
 
-const { index, total, current } = useCookMode(toRef(props, 'steps'))
+const { index, total, current, isLast, next } = useCookMode(toRef(props, 'steps'))
 
 // Focus goes into Cook Mode and back to "Start Cooking" when it closes.
 const closeButton = ref(null)

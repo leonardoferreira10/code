@@ -183,8 +183,10 @@
       v-if="selected"
       :match="selected"
       :message="listMessage"
+      manage
       @close="closeRecipe"
       @add-missing="addMissing"
+      @removed="onRemoved"
     />
   </DashboardLayout>
 </template>
@@ -268,6 +270,12 @@ function createFromPicker() {
 function openRecipe(recipe) {
   listMessage.value = ''
   selected.value = matchRecipe(recipe, pantry.items)
+}
+
+// Removing the recipe from its details closes them; the Book no longer lists it.
+function onRemoved(recipe) {
+  closeRecipe()
+  statusMessage.value = `${recipe.name} removed from Recipe Book.`
 }
 
 function closeRecipe() {

@@ -110,13 +110,17 @@
         >
           ← Previous Step
         </BaseButton>
+        <!-- On the last step, Next Step gives way to Finish Cooking. -->
         <BaseButton
+          v-if="!isLast"
           data-testid="cook-mode-next-step-button"
           class="flex-1"
-          :disabled="isLast"
           @click="next"
         >
           Next Step →
+        </BaseButton>
+        <BaseButton v-else data-testid="cook-mode-finish-cooking-button" class="flex-1">
+          ✓ Finish Cooking
         </BaseButton>
       </div>
     </section>

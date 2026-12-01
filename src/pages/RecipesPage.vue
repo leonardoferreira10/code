@@ -1,6 +1,7 @@
 <!--
-  US-19: recipe discovery. Recipes come from TheMealDB and are matched against the pantry:
-  overlap percentage, expiring items first, and the active profile's restrictions applied.
+  US-19: recipe discovery. Every TheMealDB recipe is listed and matched against the pantry:
+  recipes with expiring items first, then the best pantry match, then the rest, 12 per page.
+  Nothing is filtered by the profile here: only the Sous-Chef takes the profile into account.
 -->
 <template>
   <DashboardLayout>
@@ -35,15 +36,9 @@
             Search Recipes
           </BaseButton>
         </div>
-        <div
-          class="mt-2.5 flex flex-col gap-1 px-1 text-xs text-muted sm:flex-row sm:justify-between"
-        >
-          <span>Expiring ingredients first, then best pantry match</span>
-          <span
-            >Based on your active household profile:
-            <b class="font-semibold text-ink">{{ profiles.activeProfile?.name }}</b></span
-          >
-        </div>
+        <p class="mt-2.5 px-1 text-xs text-muted">
+          Expiring ingredients first, then best pantry match
+        </p>
       </form>
 
       <section
@@ -90,8 +85,11 @@
         </span>
         <p class="mt-4 font-semibold">Find meals with what you have</p>
         <p class="mt-1 text-xs text-muted">
-          Tap Search Recipes to match recipes to the {{ pantry.items.length }} ingredients in your
-          pantry.
+          {{
+            pantry.items.length
+              ? `Tap Search Recipes to match recipes to the ${pantry.items.length} ingredients in your pantry.`
+              : 'Tap Search Recipes to browse recipes. Add items to your pantry to see what you can make.'
+          }}
         </p>
       </section>
       <p v-else-if="status === 'loading'" class="mt-6 text-sm text-muted">Searching recipes…</p>
@@ -101,54 +99,94 @@
 
       <section
         v-else
-        class="mt-7"
+        ref="resultsSection"
+        class="mt-7 scroll-mt-4"
         data-testid="recipes-search-results"
         aria-labelledby="recipes-results-title"
       >
         <h2 id="recipes-results-title" class="text-xl font-semibold tracking-tight">
-          Matching recipes
+          Recipes
           <span class="font-normal text-muted">({{ visibleMatches.length }})</span>
         </h2>
-        <p class="text-xs text-muted">Results are matched to the current pantry.</p>
-        <p
-          v-if="listMessage && !selected"
-          role="status"
-          class="mt-3 rounded-full bg-ink px-4 py-2.5 text-xs font-medium text-white"
-        >
-          {{ listMessage }}
-        </p>
-        <p
-          v-if="hiddenCount"
-          class="mt-3 rounded-full bg-surface px-4 py-2.5 text-xs text-ink-soft"
-        >
-          Recipes that do not match the {{ profiles.activeProfile?.name }} profile are hidden.
-        </p>
+        <p class="text-xs text-muted">{{ resultsNote }}</p>
         <p v-if="!visibleMatches.length" class="mt-4 text-sm text-muted">
-          {{
-            pantry.items.length
-              ? 'No recipes found for your pantry.'
-              : 'Add items to your pantry to find recipes.'
-          }}
+          {{ query.trim() ? `No recipes match "${query.trim()}".` : 'No recipes found.' }}
         </p>
         <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <RecipeCard
-            v-for="match in visibleMatches"
+            v-for="match in pageMatches"
             :key="match.recipe.id"
             :match="match"
             @open="selected = $event"
             @add-missing="addMissing"
           />
         </div>
+
+        <nav
+          v-if="pageCount > 1"
+          class="mt-6 flex items-center justify-center gap-1.5"
+          aria-label="Recipe pages"
+          data-testid="recipes-pagination"
+        >
+          <button
+            type="button"
+            class="card pressable flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface disabled:pointer-events-none disabled:opacity-40"
+            aria-label="Previous page"
+            data-testid="recipes-previous-page"
+            :disabled="page === 1"
+            @click="goToPage(page - 1)"
+          >
+            <AppIcon name="right" class="h-4 w-4 rotate-180" />
+          </button>
+          <span class="px-3 text-sm text-ink-soft sm:hidden"
+            >Page {{ page }} of {{ pageCount }}</span
+          >
+          <template v-for="(item, index) in pageItems" :key="index">
+            <span
+              v-if="item === null"
+              class="hidden w-6 text-center text-sm text-muted sm:block"
+              aria-hidden="true"
+              >…</span
+            >
+            <button
+              v-else
+              type="button"
+              class="pressable hidden h-10 min-w-10 shrink-0 rounded-full px-3 text-sm sm:block"
+              :class="
+                item === page
+                  ? 'bg-ink font-medium text-white'
+                  : 'card bg-surface text-ink-soft hover:text-ink'
+              "
+              :aria-label="`Page ${item}`"
+              :aria-current="item === page ? 'page' : undefined"
+              :data-testid="`recipes-page-${item}`"
+              @click="goToPage(item)"
+            >
+              {{ item }}
+            </button>
+          </template>
+          <button
+            type="button"
+            class="card pressable flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface disabled:pointer-events-none disabled:opacity-40"
+            aria-label="Next page"
+            data-testid="recipes-next-page"
+            :disabled="page === pageCount"
+            @click="goToPage(page + 1)"
+          >
+            <AppIcon name="right" class="h-4 w-4" />
+          </button>
+        </nav>
       </section>
     </div>
 
     <RecipeDetailPanel
       v-if="selected"
       :match="selected"
-      :message="listMessage"
-      @close="closeDetail"
+      @close="selected = null"
       @add-missing="addMissing"
     />
+    <AddMissingSheet v-if="picking" :match="picking" @close="closePicker" @add="addSelected" />
+    <AppToast :toast="listToast" test-id="add-missing-toast" @action="undoAdd" />
   </DashboardLayout>
 </template>
 
@@ -157,28 +195,31 @@ import { computed, ref, watch } from 'vue'
 import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import AppToast from '@/components/ui/AppToast.vue'
 import RecipeCard from '@/components/recipes/RecipeCard.vue'
 import RecipesTabs from '@/components/recipes/RecipesTabs.vue'
 import RecipeDetailPanel from '@/components/recipes/RecipeDetailPanel.vue'
+import AddMissingSheet from '@/components/recipes/AddMissingSheet.vue'
 import { usePantryStore } from '@/stores/pantry'
-import { useProfilesStore } from '@/stores/profiles'
 import { useAddMissing } from '@/composables/useAddMissing'
-import { findCandidates, loadRecipes } from '@/services/recipes'
+import { loadCatalogue } from '@/services/recipes'
 import { daysUntilExpiration, expirationLabel, UNIT_LABELS } from '@/utils/pantry'
-import { matchRecipe, normalizeIngredient, rankMatches, violatesProfile } from '@/utils/recipes'
+import { matchRecipe, normalizeIngredient, rankMatches } from '@/utils/recipes'
+
+const PAGE_SIZE = 12
 
 const pantry = usePantryStore()
-const profiles = useProfilesStore()
-const { message: listMessage, addMissing } = useAddMissing()
+const { picking, toast: listToast, addMissing, closePicker, addSelected, undoAdd } = useAddMissing()
 
 const today = new Date()
 const status = ref('idle'),
   error = ref(''),
   matches = ref([]),
-  hiddenCount = ref(0),
   query = ref(''),
+  page = ref(1),
   selected = ref(null),
-  announcement = ref('')
+  announcement = ref(''),
+  resultsSection = ref(null)
 
 // Same rule as the pantry alert tray: expires today or tomorrow (within 48 hours).
 const isExpiring = (item) => {
@@ -199,55 +240,74 @@ const visibleMatches = computed(() => {
   )
 })
 
+const usingPantryCount = computed(
+  () => visibleMatches.value.filter((match) => match.available.length).length,
+)
+const resultsNote = computed(() => {
+  if (!pantry.items.length) return 'Add items to your pantry to see which recipes you can make.'
+  const count = usingPantryCount.value
+  return count === 1
+    ? '1 recipe uses ingredients from your pantry and is shown first.'
+    : `${count} recipes use ingredients from your pantry and are shown first.`
+})
+
+// ---------- pagination ----------
+const pageCount = computed(() => Math.max(1, Math.ceil(visibleMatches.value.length / PAGE_SIZE)))
+const pageMatches = computed(() =>
+  visibleMatches.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE),
+)
+// First, last and the pages next to the current one; null marks a gap: 1 … 4 5 6 … 66
+const pageItems = computed(() => {
+  const last = pageCount.value
+  const pages = [...new Set([1, page.value - 1, page.value, page.value + 1, last])]
+    .filter((number) => number >= 1 && number <= last)
+    .sort((a, b) => a - b)
+  const items = []
+  for (const number of pages) {
+    const previous = items.at(-1)
+    if (previous && number - previous === 2) items.push(previous + 1)
+    else if (previous && number - previous > 2) items.push(null)
+    items.push(number)
+  }
+  return items
+})
+
+function goToPage(number) {
+  page.value = Math.min(Math.max(1, number), pageCount.value)
+  announcement.value = `Page ${page.value} of ${pageCount.value}.`
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  resultsSection.value?.scrollIntoView({
+    block: 'start',
+    behavior: reduceMotion ? 'auto' : 'smooth',
+  })
+}
+
+// Typing in the search box filters the results, so the list starts again on the first page.
+watch(query, () => {
+  page.value = 1
+})
+
 let searchId = 0
 async function search() {
   const id = ++searchId
   selected.value = null
   announcement.value = ''
-  listMessage.value = ''
-  if (!pantry.items.length) {
-    matches.value = []
-    hiddenCount.value = 0
-    status.value = 'done'
-    return
-  }
   status.value = 'loading'
-  const profile = profiles.activeProfile
   const expiringNames = pantry.items.filter(isExpiring).map((item) => item.name)
   try {
-    const candidates = await findCandidates(
-      pantry.items.map((item) => item.name),
-      expiringNames,
-    )
-    const { recipes, rejected } = await loadRecipes(candidates, {
-      accept: (recipe) => !violatesProfile(recipe, profile),
-    })
+    const recipes = await loadCatalogue()
     if (id !== searchId) return
+    // Every recipe is shown; the ranking puts the ones that use the pantry first.
     matches.value = rankMatches(
-      recipes
-        .map((recipe) => matchRecipe(recipe, pantry.items, expiringNames))
-        .filter((match) => match.available.length),
+      recipes.map((recipe) => matchRecipe(recipe, pantry.items, expiringNames)),
     )
-    hiddenCount.value = rejected
+    page.value = 1
     status.value = 'done'
-    announcement.value = `${matches.value.length} matching recipes found.`
+    announcement.value = `${matches.value.length} recipes found, ${usingPantryCount.value} with ingredients from your pantry.`
   } catch (err) {
     if (id !== searchId) return
     error.value = err.message
     status.value = 'error'
   }
-}
-
-// Switching profile changes the dietary rules, so the results are refreshed.
-watch(
-  () => profiles.activeProfileId,
-  () => {
-    if (status.value !== 'idle') search()
-  },
-)
-
-function closeDetail() {
-  selected.value = null
-  listMessage.value = ''
 }
 </script>

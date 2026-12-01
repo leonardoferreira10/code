@@ -1,6 +1,6 @@
 <!--
   US-19: recipe details with the ingredients in stock, the missing ones and the overlap.
-  US-8: the recipe can be saved to the Recipe Book from here.
+  US-8: the recipe can be saved to the Recipe Book from here, and then added to a collection.
   Side panel on desktop, full screen on mobile (same pattern as the shopping list).
 -->
 <template>
@@ -146,6 +146,7 @@
             {{ message }}
           </p>
           <p v-else role="status" class="sr-only" />
+          <SaveToCollectionPicker :recipe="match.recipe" />
           <SaveRecipeButton :recipe="match.recipe" class="w-full" />
           <BaseButton
             variant="secondary"
@@ -167,6 +168,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import FoodIcon from '@/components/ui/FoodIcon.vue'
 import SaveRecipeButton from '@/components/recipeBook/SaveRecipeButton.vue'
+import SaveToCollectionPicker from '@/components/recipeBook/SaveToCollectionPicker.vue'
 import { UNIT_LABELS } from '@/utils/pantry'
 
 const props = defineProps({

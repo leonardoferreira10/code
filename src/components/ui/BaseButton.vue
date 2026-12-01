@@ -18,5 +18,7 @@ const VARIANTS = {
   primary: 'bg-ink text-white shadow-[0_10px_24px_-12px_rgb(0_0_0/0.6)] hover:bg-ink-soft',
   secondary: 'bg-surface text-ink ring-1 ring-hairline hover:ring-ink/30',
   ghost: 'text-ink hover:bg-ink/5',
+  danger:
+    'bg-status-today text-white shadow-[0_10px_24px_-12px_rgb(215_53_45/0.7)] hover:bg-status-today/90',
 }
 </script>

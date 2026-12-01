@@ -29,10 +29,7 @@
           </p>
         </div>
         <p class="mt-6 text-xs text-muted">{{ recipe.name }}</p>
-        <h2
-          id="cook-mode-title"
-          class="text-[30px] leading-[1.1] font-semibold tracking-[-0.04em]"
-        >
+        <h2 id="cook-mode-title" class="text-[30px] leading-[1.1] font-semibold tracking-[-0.04em]">
           Step {{ index + 1 }} <span class="text-muted">of {{ total }}</span>
         </h2>
         <ol class="mt-3 flex gap-1.5" aria-hidden="true">
@@ -62,6 +59,42 @@
             {{ current }}
           </p>
         </article>
+
+        <!-- Only the ingredients used in the current step are highlighted. -->
+        <section
+          v-if="ingredients.length"
+          aria-labelledby="cook-mode-ingredients-title"
+          class="mt-6"
+        >
+          <div class="flex items-center justify-between px-1">
+            <h3 id="cook-mode-ingredients-title" class="text-sm font-semibold">Ingredients</h3>
+            <span class="text-xs text-muted">{{ usedCount }} used in this step</span>
+          </div>
+          <ul data-testid="cook-mode-step-ingredients-list" class="mt-2.5 grid gap-2">
+            <li
+              v-for="ingredient in ingredients"
+              :key="ingredient.name"
+              data-testid="cook-mode-step-ingredient-item"
+              :data-ingredient-name="ingredient.name"
+              :data-highlighted="ingredient.inStep"
+              class="flex items-center gap-3 rounded-[20px] p-2 pr-3.5 text-sm"
+              :class="
+                ingredient.inStep
+                  ? 'bg-lime font-medium text-lime-ink'
+                  : 'card bg-surface text-muted'
+              "
+            >
+              <FoodIcon :name="ingredient.name" size="sm" rounded="rounded-[14px]" />
+              <span class="min-w-0 flex-1">{{ ingredient.name }}</span>
+              <span
+                v-if="ingredient.inStep"
+                class="rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-semibold"
+                >This step</span
+              >
+              <span class="text-xs">{{ ingredient.measure }}</span>
+            </li>
+          </ul>
+        </section>
       </div>
 
       <div
@@ -91,9 +124,11 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref, toRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, toRef } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import FoodIcon from '@/components/ui/FoodIcon.vue'
 import { useCookMode } from '@/composables/useCookMode'
+import { stepIngredients } from '@/utils/cookMode'
 
 const props = defineProps({
   recipe: { type: Object, required: true },
@@ -101,7 +136,12 @@ const props = defineProps({
 })
 defineEmits(['close'])
 
-const { index, total, current, isFirst, isLast, next, previous } = useCookMode(toRef(props, 'steps'))
+const { index, total, current, isFirst, isLast, next, previous } = useCookMode(
+  toRef(props, 'steps'),
+)
+
+const ingredients = computed(() => stepIngredients(props.recipe.ingredients, current.value))
+const usedCount = computed(() => ingredients.value.filter((ingredient) => ingredient.inStep).length)
 
 // Focus goes into Cook Mode and back to "Start Cooking" when it closes.
 const closeButton = ref(null)

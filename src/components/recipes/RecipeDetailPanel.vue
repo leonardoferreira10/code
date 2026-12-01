@@ -182,12 +182,7 @@
     </div>
   </Teleport>
 
-  <CookModeScreen
-    v-if="cooking"
-    :recipe="match.recipe"
-    :steps="steps"
-    @close="cooking = false"
-  />
+  <CookModeScreen v-if="cooking" :recipe="match.recipe" :steps="steps" @close="cooking = false" />
 </template>
 
 <script setup>

@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 // `steps` is a ref (or computed) with the instruction of each step.
 export function useCookMode(steps) {
   const index = ref(0) // position of the current step, starting at 0
+  const finished = ref(false) // true after Finish Cooking on the last step
   const total = computed(() => steps.value.length)
   const current = computed(() => steps.value[index.value] ?? '')
   const isFirst = computed(() => index.value === 0)
@@ -17,5 +18,9 @@ export function useCookMode(steps) {
     if (!isFirst.value) index.value--
   }
 
-  return { index, total, current, isFirst, isLast, next, previous }
+  function finish() {
+    if (isLast.value) finished.value = true
+  }
+
+  return { index, total, current, isFirst, isLast, finished, next, previous, finish }
 }

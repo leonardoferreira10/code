@@ -30,19 +30,22 @@
         </div>
         <p class="mt-6 text-xs text-muted">{{ recipe.name }}</p>
         <h2 id="cook-mode-title" class="text-[30px] leading-[1.1] font-semibold tracking-[-0.04em]">
-          Step {{ index + 1 }} <span class="text-muted">of {{ total }}</span>
+          <template v-if="finished">All steps done</template>
+          <template v-else>
+            Step {{ index + 1 }} <span class="text-muted">of {{ total }}</span>
+          </template>
         </h2>
         <ol class="mt-3 flex gap-1.5" aria-hidden="true">
           <li
             v-for="number in total"
             :key="number"
             class="h-1 flex-1 rounded-full"
-            :class="number <= index + 1 ? 'bg-ink' : 'bg-hairline'"
+            :class="finished || number <= index + 1 ? 'bg-ink' : 'bg-hairline'"
           />
         </ol>
       </header>
 
-      <div class="flex-1 overflow-y-auto px-5 pt-5 pb-6">
+      <div v-if="!finished" class="flex-1 overflow-y-auto px-5 pt-5 pb-6">
         <article
           data-testid="cook-mode-current-step"
           :data-step-number="index + 1"
@@ -97,31 +100,55 @@
         </section>
       </div>
 
+      <div v-else class="flex flex-1 flex-col items-center justify-center px-8 text-center">
+        <span class="flex h-24 w-24 items-center justify-center rounded-full bg-lime text-lime-ink">
+          <AppIcon name="check" class="h-10 w-10" stroke-width="2.5" />
+        </span>
+        <p
+          data-testid="cook-mode-completion-message"
+          role="status"
+          class="mt-8 text-[28px] leading-tight font-semibold tracking-[-0.03em]"
+        >
+          Recipe completed
+        </p>
+        <p class="mt-2 text-sm text-muted">{{ recipe.name }} is ready. Enjoy your meal!</p>
+      </div>
+
       <div
         class="glass m-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex gap-2 rounded-[28px] p-2"
       >
-        <!-- There is no previous step on the first one, so the button is not shown. -->
-        <BaseButton
-          v-if="!isFirst"
-          variant="secondary"
-          data-testid="cook-mode-previous-step-button"
-          class="flex-1"
-          @click="previous"
-        >
-          ← Previous Step
+        <BaseButton v-if="finished" class="w-full" @click="$emit('close')">
+          Back to recipe
         </BaseButton>
-        <!-- On the last step, Next Step gives way to Finish Cooking. -->
-        <BaseButton
-          v-if="!isLast"
-          data-testid="cook-mode-next-step-button"
-          class="flex-1"
-          @click="next"
-        >
-          Next Step →
-        </BaseButton>
-        <BaseButton v-else data-testid="cook-mode-finish-cooking-button" class="flex-1">
-          ✓ Finish Cooking
-        </BaseButton>
+        <template v-else>
+          <!-- There is no previous step on the first one, so the button is not shown. -->
+          <BaseButton
+            v-if="!isFirst"
+            variant="secondary"
+            data-testid="cook-mode-previous-step-button"
+            class="flex-1"
+            @click="previous"
+          >
+            ← Previous Step
+          </BaseButton>
+          <!-- On the last step, Next Step gives way to Finish Cooking. -->
+          <BaseButton
+            v-if="!isLast"
+            data-testid="cook-mode-next-step-button"
+            class="flex-1"
+            @click="next"
+          >
+            Next Step →
+          </BaseButton>
+          <BaseButton
+            v-else
+            data-testid="cook-mode-finish-cooking-button"
+            class="flex-1"
+            @click="finish"
+          >
+            ✓ Finish Cooking
+          </BaseButton>
+        </template>
       </div>
     </section>
   </Teleport>
@@ -129,6 +156,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, toRef } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import FoodIcon from '@/components/ui/FoodIcon.vue'
 import { useCookMode } from '@/composables/useCookMode'
@@ -140,7 +168,7 @@ const props = defineProps({
 })
 defineEmits(['close'])
 
-const { index, total, current, isFirst, isLast, next, previous } = useCookMode(
+const { index, total, current, isFirst, isLast, finished, next, previous, finish } = useCookMode(
   toRef(props, 'steps'),
 )
 

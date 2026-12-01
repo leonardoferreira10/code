@@ -1,5 +1,6 @@
 <!--
   US-8: once a recipe is saved, adds it to a collection without leaving its details.
+  When no collection fits, a new one can be created here and receives the recipe straight away.
 -->
 <template>
   <section
@@ -10,6 +11,17 @@
   >
     <p :id="labelId" class="px-1 text-xs font-medium text-ink-soft">Add to a collection</p>
     <ul class="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <!-- First, so it is reachable without scrolling through every collection. -->
+      <li class="shrink-0">
+        <button
+          type="button"
+          data-testid="recipe-save-new-collection-button"
+          :class="chipClass(false)"
+          @click="creating = true"
+        >
+          + New collection
+        </button>
+      </li>
       <li v-for="collection in book.collections" :key="collection.id" class="shrink-0">
         <button
           type="button"
@@ -29,12 +41,20 @@
     <p v-if="error" role="alert" class="mt-1 px-1 text-xs font-semibold text-status-today">
       {{ error }}
     </p>
+
+    <CreateCollectionDialog
+      v-if="creating"
+      :hint="`${recipe.name} will be added to this collection.`"
+      @close="creating = false"
+      @created="onCreated"
+    />
   </section>
 </template>
 
 <script setup>
 import { ref, useId } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import CreateCollectionDialog from '@/components/recipeBook/CreateCollectionDialog.vue'
 import { useRecipeBookStore } from '@/stores/recipeBook'
 
 const props = defineProps({
@@ -43,6 +63,7 @@ const props = defineProps({
 
 const book = useRecipeBookStore()
 const labelId = useId()
+const creating = ref(false)
 const error = ref('')
 
 const includes = (collection) => collection.recipeIds.includes(String(props.recipe.id))
@@ -60,5 +81,11 @@ function add(collection) {
   } catch (err) {
     error.value = err.message
   }
+}
+
+// The new collection receives the recipe that is being saved.
+function onCreated(collection) {
+  creating.value = false
+  add(collection)
 }
 </script>

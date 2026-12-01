@@ -29,7 +29,7 @@
         :class="error ? 'font-semibold text-status-today' : 'text-muted'"
         :role="error ? 'alert' : undefined"
       >
-        {{ error || 'You can add recipes to this collection later.' }}
+        {{ error || hint }}
       </p>
       <div class="mt-5 flex justify-end gap-2">
         <BaseButton variant="secondary" @click="$emit('close')">Cancel</BaseButton>
@@ -47,6 +47,9 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseDialog from '@/components/ui/BaseDialog.vue'
 import { useRecipeBookStore } from '@/stores/recipeBook'
 
+defineProps({
+  hint: { type: String, default: 'You can add recipes to this collection later.' },
+})
 const emit = defineEmits(['close', 'created'])
 
 const book = useRecipeBookStore()

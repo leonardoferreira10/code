@@ -70,7 +70,7 @@
                 data-testid="recipe-start-cooking-button"
                 class="!px-4 !py-2.5"
                 :disabled="!steps.length"
-                @click="cooking = true"
+                @click="startCooking"
               >
                 Start Cooking
               </BaseButton>
@@ -183,6 +183,12 @@
   </Teleport>
 
   <CookModeScreen v-if="cooking" :recipe="match.recipe" :steps="steps" @close="cooking = false" />
+  <MissingIngredientsDialog
+    v-if="warningMissing"
+    :missing="match.missing"
+    @close="warningMissing = false"
+    @continue="continueCooking"
+  />
 </template>
 
 <script setup>
@@ -193,6 +199,7 @@ import FoodIcon from '@/components/ui/FoodIcon.vue'
 import SaveRecipeButton from '@/components/recipeBook/SaveRecipeButton.vue'
 import SaveToCollectionPicker from '@/components/recipeBook/SaveToCollectionPicker.vue'
 import CookModeScreen from '@/components/cookMode/CookModeScreen.vue'
+import MissingIngredientsDialog from '@/components/cookMode/MissingIngredientsDialog.vue'
 import { UNIT_LABELS } from '@/utils/pantry'
 import { cookingSteps } from '@/utils/cookMode'
 
@@ -229,6 +236,17 @@ const groups = computed(() => [
 // US-32: the recipe's instructions, one step at a time.
 const steps = computed(() => cookingSteps(props.match.recipe))
 const cooking = ref(false)
+const warningMissing = ref(false)
+
+// With ingredients missing from the pantry, the user confirms before Cook Mode starts.
+function startCooking() {
+  if (props.match.missing.length) warningMissing.value = true
+  else cooking.value = true
+}
+function continueCooking() {
+  warningMissing.value = false
+  cooking.value = true
+}
 const stepsLabel = computed(() =>
   steps.value.length
     ? `${steps.value.length} steps, one at a time`

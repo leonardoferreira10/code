@@ -12,9 +12,19 @@
   --color-hairline: #e2e4e8;
   --color-lime: #dff27a;
   --color-lime-ink: #2f3a06;
-  --color-status-today: #e5484d;
-  --color-status-soon: #e8a33d;
-  --color-status-ok: #46a758;
+  /*
+    State colours follow the lime's recipe in OKLCH and only change the hue:
+    lime (117°) = done or good, amber (75°) = expiring soon, coral (30°) = expired or error.
+    Tints: light and vivid like the lime (L 0.84-0.92). Inks: dark like lime-ink (L 0.33).
+    Dots: mid tone (L 0.58-0.78, C 0.16-0.20).
+  */
+  --color-status-today: #d7352d;
+  --color-status-soon: #f5a420;
+  --color-status-ok: #83b81d;
+  --color-status-today-tint: #ffb6a7;
+  --color-status-today-ink: #5b1f17;
+  --color-status-soon-tint: #ffcf83;
+  --color-status-soon-ink: #4a2f01;
 }
 
 @layer base {
@@ -74,5 +84,61 @@ textarea {
   @media (any-pointer: coarse), (width < 48rem) {
     font-size: max(1rem, 16px);
     line-height: 1.5;
+  }
+}
+
+/*
+  Sheets (dialogs), used with <Transition name="sheet"> and useSheet():
+  on phones the sheet slides up when opened and down when closed; on larger screens it fades
+  and scales. The backdrop fades in both cases. While leaving, clicks go through to the page.
+*/
+.sheet-panel {
+  transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sheet-enter-active,
+.sheet-leave-active {
+  transition:
+    background-color 320ms ease,
+    backdrop-filter 320ms ease;
+}
+.sheet-leave-active {
+  transition-duration: 220ms;
+  pointer-events: none;
+}
+.sheet-enter-from,
+.sheet-leave-to {
+  background-color: transparent;
+  backdrop-filter: none;
+}
+@media (width < 40rem) {
+  .sheet-enter-active .sheet-panel {
+    transition: translate 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .sheet-leave-active .sheet-panel {
+    transition: translate 220ms cubic-bezier(0.4, 0, 1, 1);
+  }
+  .sheet-enter-from .sheet-panel,
+  .sheet-leave-to .sheet-panel {
+    translate: 0 100%;
+  }
+}
+@media (width >= 40rem) {
+  .sheet-enter-active .sheet-panel,
+  .sheet-leave-active .sheet-panel {
+    transition:
+      opacity 200ms ease,
+      scale 200ms ease;
+  }
+  .sheet-enter-from .sheet-panel,
+  .sheet-leave-to .sheet-panel {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-panel,
+  .sheet-enter-active .sheet-panel,
+  .sheet-leave-active .sheet-panel {
+    transition: none;
   }
 }

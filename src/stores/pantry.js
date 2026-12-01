@@ -68,5 +68,22 @@ export const usePantryStore = defineStore('pantry', () => {
     return item
   }
 
-  return { items, categories, addCategory, saveItem }
+  // Removes the items and keeps their position, so Undo can put them back in place.
+  function removeItems(ids) {
+    const removed = items.value
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => ids.includes(item.id))
+    items.value = items.value.filter((item) => !ids.includes(item.id))
+    persist()
+    return removed
+  }
+
+  function restoreItems(removed) {
+    for (const { item, index } of [...removed].sort((a, b) => a.index - b.index))
+      if (!items.value.some((entry) => entry.id === item.id))
+        items.value.splice(Math.min(index, items.value.length), 0, item)
+    persist()
+  }
+
+  return { items, categories, addCategory, saveItem, removeItems, restoreItems }
 })

@@ -1,6 +1,7 @@
 <!--
-  US-8: once a recipe is saved, adds it to a collection without leaving its details.
-  When no collection fits, a new one can be created here and receives the recipe straight away.
+  US-8: once a recipe is saved, adds it to or removes it from collections without leaving its
+  details (each collection is a toggle). When no collection fits, a new one can be created here
+  and receives the recipe straight away. Removing it from a collection keeps it in the Book.
 -->
 <template>
   <section
@@ -9,7 +10,10 @@
     :aria-labelledby="labelId"
     class="px-1 pt-1"
   >
-    <p :id="labelId" class="px-1 text-xs font-medium text-ink-soft">Add to a collection</p>
+    <div class="flex items-baseline justify-between gap-2 px-1">
+      <p :id="labelId" class="text-xs font-medium text-ink-soft">Collections</p>
+      <p class="text-[11px] text-muted">Tap to add or remove</p>
+    </div>
     <ul class="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
       <!-- First, so it is reachable without scrolling through every collection. -->
       <li class="shrink-0">
@@ -28,9 +32,8 @@
           data-testid="recipe-book-collection-option"
           :data-collection-name="collection.name"
           :aria-pressed="includes(collection)"
-          :disabled="includes(collection)"
           :class="chipClass(includes(collection))"
-          @click="add(collection)"
+          @click="toggle(collection)"
         >
           <AppIcon :name="includes(collection) ? 'check' : 'book'" class="h-4 w-4" />
           {{ collection.name }}
@@ -69,19 +72,28 @@ const error = ref('')
 const includes = (collection) => collection.recipeIds.includes(String(props.recipe.id))
 
 // A chosen collection stays highlighted, so the user sees where the recipe already is.
+// Both states share size and font weight, so a chip does not change size when tapped.
 const chipClass = (chosen) => [
-  'pressable flex h-10 items-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap disabled:cursor-default',
-  chosen ? 'bg-ink font-medium text-white' : 'card bg-surface text-ink-soft hover:text-ink',
+  'pressable flex h-10 items-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap',
+  chosen ? 'bg-ink text-white' : 'card bg-surface text-ink-soft hover:text-ink',
 ]
 
-function add(collection) {
+// Runs a Recipe Book change and shows its error message, if any.
+function update(change) {
   try {
-    book.addToCollection(collection.id, props.recipe.id)
+    change()
     error.value = ''
   } catch (err) {
     error.value = err.message
   }
 }
+
+const add = (collection) => update(() => book.addToCollection(collection.id, props.recipe.id))
+const remove = (collection) =>
+  update(() => book.removeFromCollection(collection.id, props.recipe.id))
+
+// Tapping a chosen collection takes the recipe out of it (it stays in the Book).
+const toggle = (collection) => (includes(collection) ? remove(collection) : add(collection))
 
 // The new collection receives the recipe that is being saved.
 function onCreated(collection) {

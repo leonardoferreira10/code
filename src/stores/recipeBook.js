@@ -35,6 +35,16 @@ export const useRecipeBookStore = defineStore('recipeBook', () => {
     persist()
   }
 
+  // Unsaving a recipe also takes it out of every collection, which only keep saved recipes.
+  function removeRecipe(recipeId) {
+    const id = String(recipeId)
+    recipes.value = recipes.value.filter((recipe) => recipe.id !== id)
+    for (const collection of collections.value) {
+      collection.recipeIds = collection.recipeIds.filter((entry) => entry !== id)
+    }
+    persist()
+  }
+
   function createCollection(value) {
     const error = validateCollectionName(value, collections.value)
     if (error) throw new Error(error)
@@ -72,6 +82,7 @@ export const useRecipeBookStore = defineStore('recipeBook', () => {
     collections,
     isSaved,
     saveRecipe,
+    removeRecipe,
     createCollection,
     addToCollection,
     removeFromCollection,

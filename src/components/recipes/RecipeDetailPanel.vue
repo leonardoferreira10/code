@@ -1,6 +1,7 @@
 <!--
   US-19: recipe details with the ingredients in stock, the missing ones and the overlap.
   US-8: the recipe can be saved to the Recipe Book from here, and then added to a collection.
+  Opened from the Recipe Book ("manage"), a gear manages its collections or removes it instead.
   Side panel on desktop, full screen on mobile (same pattern as the shopping list).
 -->
 <template>
@@ -29,9 +30,21 @@
               class="h-full w-full object-cover"
             />
             <div
-              class="absolute inset-x-4 top-[max(1rem,env(safe-area-inset-top))] flex items-center justify-between"
+              class="absolute inset-x-4 top-[max(1rem,env(safe-area-inset-top))] flex items-start justify-between"
             >
-              <p class="glass rounded-full px-3.5 py-2 text-xs font-medium">Recipe details</p>
+              <div class="flex flex-col items-start gap-2">
+                <p class="glass rounded-full px-3.5 py-2 text-xs font-medium">Recipe details</p>
+                <button
+                  v-if="manage"
+                  type="button"
+                  data-testid="recipe-detail-manage-button"
+                  aria-label="Manage recipe"
+                  class="glass pressable flex h-10 w-10 items-center justify-center rounded-full"
+                  @click="managing = true"
+                >
+                  <AppIcon name="gear" class="h-5 w-5" />
+                </button>
+              </div>
               <button
                 ref="closeButton"
                 type="button"
@@ -146,8 +159,10 @@
             {{ message }}
           </p>
           <p v-else role="status" class="sr-only" />
-          <SaveToCollectionPicker :recipe="match.recipe" />
-          <SaveRecipeButton :recipe="match.recipe" class="w-full" />
+          <template v-if="!manage">
+            <SaveToCollectionPicker :recipe="match.recipe" />
+            <SaveRecipeButton :recipe="match.recipe" class="w-full" />
+          </template>
           <BaseButton
             variant="secondary"
             class="w-full"
@@ -159,6 +174,12 @@
         </div>
       </section>
     </div>
+    <ManageRecipeDialog
+      v-if="managing"
+      :recipe="match.recipe"
+      @close="managing = false"
+      @removed="$emit('removed', $event)"
+    />
   </Teleport>
 </template>
 
@@ -169,13 +190,18 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import FoodIcon from '@/components/ui/FoodIcon.vue'
 import SaveRecipeButton from '@/components/recipeBook/SaveRecipeButton.vue'
 import SaveToCollectionPicker from '@/components/recipeBook/SaveToCollectionPicker.vue'
+import ManageRecipeDialog from '@/components/recipeBook/ManageRecipeDialog.vue'
 import { UNIT_LABELS } from '@/utils/pantry'
 
 const props = defineProps({
   match: { type: Object, required: true },
   message: { type: String, default: '' },
+  // Recipe Book: the recipe is already saved, so it is managed (gear) instead of saved.
+  manage: { type: Boolean, default: false },
 })
-const emit = defineEmits(['close', 'add-missing'])
+const emit = defineEmits(['close', 'add-missing', 'removed'])
+
+const managing = ref(false)
 
 const panel = ref(null),
   closeButton = ref(null)

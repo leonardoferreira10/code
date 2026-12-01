@@ -182,8 +182,10 @@
     <RecipeDetailPanel
       v-if="selected"
       :match="selected"
+      manage
       @close="selected = null"
       @add-missing="addMissing"
+      @removed="onRemoved"
     />
     <AddMissingSheet v-if="picking" :match="picking" @close="closePicker" @add="addSelected" />
     <AppToast :toast="listToast" test-id="add-missing-toast" @action="undoAdd" />
@@ -270,5 +272,11 @@ function createFromPicker() {
 // The details show the saved recipe compared with the pantry as it is now.
 function openRecipe(recipe) {
   selected.value = matchRecipe(recipe, pantry.items)
+}
+
+// Removing the recipe from its details closes them; the Book no longer lists it.
+function onRemoved(recipe) {
+  selected.value = null
+  statusMessage.value = `${recipe.name} removed from Recipe Book.`
 }
 </script>

@@ -182,10 +182,11 @@
     <RecipeDetailPanel
       v-if="selected"
       :match="selected"
-      :message="listMessage"
-      @close="closeRecipe"
+      @close="selected = null"
       @add-missing="addMissing"
     />
+    <AddMissingSheet v-if="picking" :match="picking" @close="closePicker" @add="addSelected" />
+    <AppToast :toast="listToast" test-id="add-missing-toast" @action="undoAdd" />
   </DashboardLayout>
 </template>
 
@@ -193,12 +194,14 @@
 import { computed, ref } from 'vue'
 import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import AppToast from '@/components/ui/AppToast.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import AddToCollectionDialog from '@/components/recipeBook/AddToCollectionDialog.vue'
 import BookRecipeCard from '@/components/recipeBook/BookRecipeCard.vue'
 import CreateCollectionDialog from '@/components/recipeBook/CreateCollectionDialog.vue'
 import EmptyState from '@/components/recipeBook/EmptyState.vue'
 import RecipeDetailPanel from '@/components/recipes/RecipeDetailPanel.vue'
+import AddMissingSheet from '@/components/recipes/AddMissingSheet.vue'
 import { useAddMissing } from '@/composables/useAddMissing'
 import { usePantryStore } from '@/stores/pantry'
 import { useRecipeBookStore } from '@/stores/recipeBook'
@@ -207,7 +210,7 @@ import { matchRecipe } from '@/utils/recipes'
 
 const book = useRecipeBookStore()
 const pantry = usePantryStore()
-const { message: listMessage, addMissing } = useAddMissing()
+const { picking, toast: listToast, addMissing, closePicker, addSelected, undoAdd } = useAddMissing()
 
 const query = ref('')
 const selected = ref(null)
@@ -266,12 +269,6 @@ function createFromPicker() {
 
 // The details show the saved recipe compared with the pantry as it is now.
 function openRecipe(recipe) {
-  listMessage.value = ''
   selected.value = matchRecipe(recipe, pantry.items)
-}
-
-function closeRecipe() {
-  selected.value = null
-  listMessage.value = ''
 }
 </script>

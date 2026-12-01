@@ -197,10 +197,10 @@
             <div
               v-if="scanToast"
               role="status"
-              class="sticky bottom-0 mt-6 flex items-center gap-3 rounded-[22px] bg-ink p-3 pl-3.5 text-white shadow-[0_18px_40px_-16px_rgb(0_0_0/0.55)]"
+              class="sticky bottom-0 mt-6 flex items-center gap-3 rounded-[22px] bg-lime p-3 pl-3.5 text-lime-ink shadow-[0_18px_40px_-16px_rgb(0_0_0/0.35)]"
             >
               <span
-                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lime text-sm text-lime-ink"
+                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lime-ink text-sm text-lime"
                 aria-hidden="true"
                 >✓</span
               >
@@ -208,12 +208,12 @@
                 <p class="text-sm font-semibold" data-testid="shopping-list-scan-message">
                   {{ scanToast.name }} scanned
                 </p>
-                <p class="text-xs text-white/60">{{ scanToast.detail }}</p>
+                <p class="text-xs text-lime-ink/75">{{ scanToast.detail }}</p>
               </div>
               <button
                 type="button"
                 data-testid="shopping-list-undo-scan-button"
-                class="pressable rounded-full bg-white/12 px-3.5 py-2 text-xs font-semibold hover:bg-white/20"
+                class="pressable rounded-full bg-lime-ink/10 px-3.5 py-2 text-xs font-semibold hover:bg-lime-ink/15"
                 @click="undoScan"
               >
                 Undo

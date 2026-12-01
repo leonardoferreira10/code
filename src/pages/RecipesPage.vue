@@ -62,7 +62,11 @@
             v-for="item in pantry.items"
             :key="item.id"
             class="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs"
-            :class="isExpiring(item) ? 'bg-lime font-semibold text-lime-ink' : 'bg-tile'"
+            :class="
+              isExpiring(item)
+                ? 'bg-status-soon-tint font-semibold text-status-soon-ink'
+                : 'bg-tile'
+            "
           >
             {{ item.name }}
             <span class="font-normal opacity-60">{{ quantityLabel(item) }}</span>

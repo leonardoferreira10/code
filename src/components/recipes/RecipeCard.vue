@@ -15,7 +15,7 @@
       />
       <span
         v-if="match.usesExpiring.length"
-        class="glass absolute top-3 left-3 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink before:h-1.5 before:w-1.5 before:rounded-full before:bg-status-today before:content-['']"
+        class="glass absolute top-3 left-3 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink before:h-1.5 before:w-1.5 before:rounded-full before:bg-status-soon before:content-['']"
         >Uses {{ match.usesExpiring.join(', ') }} · expiring soon</span
       >
       <div class="glass absolute inset-x-2 bottom-2 rounded-[20px] px-3.5 py-3">

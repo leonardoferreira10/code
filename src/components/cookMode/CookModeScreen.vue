@@ -68,6 +68,15 @@
         class="glass m-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex gap-2 rounded-[28px] p-2"
       >
         <BaseButton
+          variant="secondary"
+          data-testid="cook-mode-previous-step-button"
+          class="flex-1"
+          :disabled="isFirst"
+          @click="previous"
+        >
+          ← Previous Step
+        </BaseButton>
+        <BaseButton
           data-testid="cook-mode-next-step-button"
           class="flex-1"
           :disabled="isLast"
@@ -91,7 +100,7 @@ const props = defineProps({
 })
 defineEmits(['close'])
 
-const { index, total, current, isLast, next } = useCookMode(toRef(props, 'steps'))
+const { index, total, current, isFirst, isLast, next, previous } = useCookMode(toRef(props, 'steps'))
 
 // Focus goes into Cook Mode and back to "Start Cooking" when it closes.
 const closeButton = ref(null)

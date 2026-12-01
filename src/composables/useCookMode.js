@@ -6,11 +6,16 @@ export function useCookMode(steps) {
   const index = ref(0) // position of the current step, starting at 0
   const total = computed(() => steps.value.length)
   const current = computed(() => steps.value[index.value] ?? '')
+  const isFirst = computed(() => index.value === 0)
   const isLast = computed(() => index.value >= total.value - 1)
 
   function next() {
     if (!isLast.value) index.value++
   }
 
-  return { index, total, current, isLast, next }
+  function previous() {
+    if (!isFirst.value) index.value--
+  }
+
+  return { index, total, current, isFirst, isLast, next, previous }
 }

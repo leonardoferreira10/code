@@ -67,11 +67,12 @@
       <div
         class="glass m-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex gap-2 rounded-[28px] p-2"
       >
+        <!-- There is no previous step on the first one, so the button is not shown. -->
         <BaseButton
+          v-if="!isFirst"
           variant="secondary"
           data-testid="cook-mode-previous-step-button"
           class="flex-1"
-          :disabled="isFirst"
           @click="previous"
         >
           ← Previous Step

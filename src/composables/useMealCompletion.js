@@ -1,11 +1,15 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useCookHistoryStore } from '@/stores/cookHistory'
 import { usePantryStore } from '@/stores/pantry'
+import { useShoppingListStore } from '@/stores/shoppingList'
+import { sameIngredient } from '@/utils/recipes'
 
-// US-40: completes the meal when Cook Mode finishes. The pantry is updated only once, at the end.
+// US-40: completes the meal when Cook Mode finishes. The pantry is updated only once, at the
+// end, and the ingredients that were not in the pantry can be added to the shopping list.
 // `recipe` is a ref (or getter ref) with the recipe being cooked.
 export function useMealCompletion(recipe) {
   const pantry = usePantryStore()
+  const shoppingList = useShoppingListStore()
   const history = useCookHistoryStore()
   const summary = ref(null) // what the pantry gave, null until the meal is completed
   const timesCooked = ref(0)
@@ -23,5 +27,29 @@ export function useMealCompletion(recipe) {
     undone.value = true
   }
 
-  return { summary, timesCooked, undone, complete, undo }
+  const listItemFor = (name) => shoppingList.items.find((item) => sameIngredient(item.name, name))
+
+  // Names of the missing ingredients that are on the shopping list.
+  const addedNames = computed(() =>
+    (summary.value?.missing ?? []).map(({ name }) => name).filter((name) => listItemFor(name)),
+  )
+
+  function addMissing(name) {
+    if (!listItemFor(name)) shoppingList.addItem(name)
+  }
+
+  function addAllMissing() {
+    for (const { name } of summary.value?.missing ?? []) addMissing(name)
+  }
+
+  return {
+    summary,
+    timesCooked,
+    undone,
+    addedNames,
+    complete,
+    undo,
+    addMissing,
+    addAllMissing,
+  }
 }

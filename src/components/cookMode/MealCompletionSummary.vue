@@ -73,8 +73,18 @@
       aria-labelledby="meal-completion-missing-title"
       class="card rounded-[28px] bg-surface p-3.5"
     >
-      <div class="flex min-h-8 items-center px-1">
+      <div class="flex min-h-8 items-center justify-between gap-3 px-1">
         <h3 id="meal-completion-missing-title" class="text-sm font-semibold">Not in your pantry</h3>
+        <!-- Add all appears while two or more ingredients are still to add. -->
+        <button
+          v-if="toAdd.length >= 2"
+          type="button"
+          data-testid="meal-completion-add-all-button"
+          class="pressable flex shrink-0 items-center gap-1.5 rounded-full bg-tile px-3.5 py-1.5 text-xs font-medium hover:bg-hairline"
+          @click="$emit('add-all')"
+        >
+          <AppIcon name="cart" class="h-3.5 w-3.5" />Add all
+        </button>
       </div>
       <ul class="mt-3 grid gap-2">
         <li
@@ -96,8 +106,23 @@
             }}</span>
           </span>
           <button
+            v-if="isAdded(ingredient)"
+            :key="`added-${ingredient.name}`"
             type="button"
             data-testid="meal-completion-add-to-shopping-list-button"
+            data-added="true"
+            :aria-label="`${ingredient.name} added to the shopping list`"
+            disabled
+            class="added-in flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-lime px-3.5 text-xs font-semibold text-lime-ink"
+          >
+            <AppIcon name="check" class="h-3.5 w-3.5" stroke-width="2.5" />Added
+          </button>
+          <button
+            v-else
+            :key="`add-${ingredient.name}`"
+            type="button"
+            data-testid="meal-completion-add-to-shopping-list-button"
+            data-added="false"
             :aria-label="`Add ${ingredient.name} to the shopping list`"
             class="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-white hover:bg-ink-soft"
             @click="$emit('add', ingredient.name)"
@@ -121,8 +146,10 @@ const props = defineProps({
   summary: { type: Object, required: true },
   // True after Undo put the pantry back.
   undone: { type: Boolean, default: false },
+  // Names of the missing ingredients that are already on the shopping list.
+  addedNames: { type: Array, default: () => [] },
 })
-defineEmits(['undo', 'add'])
+defineEmits(['undo', 'add', 'add-all'])
 
 const STATUS_STYLES = {
   depleted: 'bg-status-today-tint text-status-today-ink',
@@ -151,4 +178,24 @@ const rows = computed(() => [
     after: 'Not removed',
   })),
 ])
+
+const isAdded = (ingredient) => props.addedNames.includes(ingredient.name)
+const toAdd = computed(() => props.summary.missing.filter((ingredient) => !isAdded(ingredient)))
 </script>
+
+<style scoped>
+.added-in {
+  animation: added-in 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes added-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .added-in {
+    animation: none;
+  }
+}
+</style>

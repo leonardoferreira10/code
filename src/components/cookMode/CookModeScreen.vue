@@ -131,8 +131,11 @@
           v-if="summary"
           :summary="summary"
           :undone="undone"
+          :added-names="addedNames"
           class="mt-5"
           @undo="undo"
+          @add="addMissing"
+          @add-all="addAllMissing"
         />
       </div>
 
@@ -202,7 +205,8 @@ const { index, total, current, isFirst, isLast, finished, next, previous, finish
   toRef(props, 'steps'),
 )
 
-const { summary, timesCooked, undone, complete, undo } = useMealCompletion(toRef(props, 'recipe'))
+const { summary, timesCooked, undone, addedNames, complete, undo, addMissing, addAllMissing } =
+  useMealCompletion(toRef(props, 'recipe'))
 
 // US-40: the ingredients are taken from the pantry once, when the last step is finished.
 function finishCooking() {

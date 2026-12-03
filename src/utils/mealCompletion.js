@@ -122,6 +122,9 @@ export function formatQuantity(amount, unit) {
   return `${value} ${unit}`
 }
 
+// Items with the soonest expiration date are used first.
+const byExpiration = (a, b) => a.expirationDate.localeCompare(b.expirationDate)
+
 /**
  * What cooking the recipe takes from the pantry, without changing it.
  * - consumed: ingredients taken from the pantry (amount before, removed and left, used up or not)
@@ -129,32 +132,47 @@ export function formatQuantity(amount, unit) {
  * - updates: [{ id, quantity }] for the pantry; quantity 0 means the item is used up
  */
 export function planMealCompletion(ingredients, pantryItems) {
+  const stock = new Map(pantryItems.map((item) => [item.id, item.quantity]))
   const consumed = [],
     skipped = []
 
   for (const ingredient of ingredients ?? []) {
-    const item = pantryItems.find((entry) => sameIngredient(entry.name, ingredient.name))
-    if (!item) continue
-    const needed = toPantryUnit(parseMeasure(ingredient.measure), item.unit)
-    if (!needed) {
-      skipped.push({ name: ingredient.name, measure: ingredient.measure })
-      continue
+    const batches = pantryItems
+      .filter((item) => sameIngredient(item.name, ingredient.name))
+      .sort(byExpiration)
+    if (!batches.length) continue
+
+    // Base units (g, mL or units) still to take; several batches of the same item
+    // (e.g. two packs of butter) are emptied one after the other.
+    const parsed = parseMeasure(ingredient.measure)
+    let left = parsed?.amount ?? 0
+    let converted = false
+    for (const batch of batches) {
+      const needed = toPantryUnit(parsed && { ...parsed, amount: left }, batch.unit)
+      if (!needed || left <= 0) continue
+      converted = true
+      const amount = Math.min(needed.amount, stock.get(batch.id))
+      if (amount <= 0) continue
+      const before = stock.get(batch.id)
+      const remaining = roundQuantity(before - amount)
+      stock.set(batch.id, remaining)
+      left = roundQuantity(left - amount * PANTRY_UNITS[batch.unit].factor)
+      consumed.push({
+        name: ingredient.name,
+        measure: ingredient.measure,
+        unit: batch.unit,
+        before,
+        removed: roundQuantity(amount),
+        remaining,
+        depleted: remaining <= 0,
+        approximate: needed.approximate,
+      })
     }
-    const removed = roundQuantity(Math.min(needed.amount, item.quantity))
-    const remaining = roundQuantity(item.quantity - removed)
-    consumed.push({
-      id: item.id,
-      name: ingredient.name,
-      measure: ingredient.measure,
-      unit: item.unit,
-      before: item.quantity,
-      removed,
-      remaining,
-      depleted: remaining <= 0,
-      approximate: needed.approximate,
-    })
+    if (!converted) skipped.push({ name: ingredient.name, measure: ingredient.measure })
   }
 
-  const updates = consumed.map(({ id, remaining }) => ({ id, quantity: remaining }))
+  const updates = pantryItems
+    .filter((item) => stock.get(item.id) !== item.quantity)
+    .map((item) => ({ id: item.id, quantity: Math.max(0, stock.get(item.id)) }))
   return { consumed, skipped, updates }
 }

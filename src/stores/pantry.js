@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { loadState, saveState } from '@/services/storage'
 import { DEFAULT_CATEGORIES, validateItem } from '@/utils/pantry'
+import { planMealCompletion } from '@/utils/mealCompletion'
 import { generateId } from '@/utils/profile'
 
 // Household inventory is shared; profiles describe who is eating.
@@ -85,5 +86,40 @@ export const usePantryStore = defineStore('pantry', () => {
     persist()
   }
 
-  return { items, categories, addCategory, saveItem, removeItems, restoreItems }
+  // US-40: takes what a cooked recipe used out of the pantry.
+  // Returns the plan, so the end of Cook Mode can show what was removed, with the items as
+  // they were before (`previous`), so Undo can put them back.
+  function consumeIngredients(ingredients) {
+    const plan = planMealCompletion(ingredients, items.value)
+    const changed = plan.updates.map(({ id }) => id)
+    const previous = items.value
+      .map((item, index) => ({ item: { ...item }, index }))
+      .filter(({ item }) => changed.includes(item.id))
+    for (const { id, quantity } of plan.updates) {
+      const item = items.value.find((entry) => entry.id === id)
+      if (item) item.quantity = quantity
+    }
+    persist()
+    return { ...plan, previous }
+  }
+
+  // US-40: Undo at the end of Cook Mode puts the quantities back.
+  function undoConsumption(previous) {
+    for (const { item } of previous) {
+      const current = items.value.find((entry) => entry.id === item.id)
+      if (current) current.quantity = item.quantity
+    }
+    persist()
+  }
+
+  return {
+    items,
+    categories,
+    addCategory,
+    saveItem,
+    removeItems,
+    restoreItems,
+    consumeIngredients,
+    undoConsumption,
+  }
 })

@@ -1,0 +1,110 @@
+<!--
+  US-40: end of Cook Mode. Shows how the pantry changed, with Undo.
+-->
+<template>
+  <div class="grid gap-3 text-left">
+    <section
+      data-testid="meal-completion-summary"
+      aria-labelledby="meal-completion-pantry-title"
+      class="card rounded-[28px] bg-surface p-3.5"
+    >
+      <div class="flex items-start justify-between gap-3 px-1">
+        <div>
+          <h3 id="meal-completion-pantry-title" class="text-sm font-semibold">
+            {{ undone ? 'Pantry restored' : 'Pantry updated' }}
+          </h3>
+          <p class="mt-0.5 text-xs text-muted">
+            {{ undone ? 'Nothing was taken from your pantry.' : 'Taken from your pantry.' }}
+          </p>
+        </div>
+        <button
+          v-if="rows.length && !undone"
+          type="button"
+          data-testid="meal-completion-undo-button"
+          class="pressable shrink-0 rounded-full bg-tile px-3.5 py-1.5 text-xs font-medium hover:bg-hairline"
+          @click="$emit('undo')"
+        >
+          Undo
+        </button>
+      </div>
+      <p v-if="!rows.length" class="mt-3 px-1 text-xs text-muted">
+        None of the ingredients were in your pantry.
+      </p>
+      <ul v-else-if="!undone" class="mt-3 grid gap-2">
+        <li
+          v-for="row in rows"
+          :key="row.key"
+          data-testid="meal-completion-consumed-ingredient-row"
+          :data-ingredient-name="row.name"
+          :data-status="row.status"
+          class="flex items-center gap-3 rounded-[20px] bg-tile p-2 pr-3.5 text-sm"
+        >
+          <FoodIcon :name="row.name" size="sm" rounded="rounded-[14px]" />
+          <span class="min-w-0 flex-1">
+            <span
+              data-testid="meal-completion-consumed-ingredient-name"
+              class="block truncate font-medium"
+              >{{ row.name }}</span
+            >
+            <span class="block truncate text-xs text-muted">{{ row.used }}</span>
+          </span>
+          <span
+            v-if="row.status === 'removed'"
+            data-testid="meal-completion-consumed-quantity"
+            class="shrink-0 text-xs text-muted"
+            >{{ row.before }} →
+            <span class="text-sm font-semibold text-ink">{{ row.after }}</span></span
+          >
+          <span
+            v-else
+            data-testid="meal-completion-consumed-quantity"
+            class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold"
+            :class="STATUS_STYLES[row.status]"
+            >{{ row.after }}</span
+          >
+        </li>
+      </ul>
+    </section>
+  </div>
+</template>
+
+<script setup>
+import { computed } from 'vue'
+import FoodIcon from '@/components/ui/FoodIcon.vue'
+import { formatQuantity } from '@/utils/mealCompletion'
+
+const props = defineProps({
+  // Plan returned by the pantry store: { consumed, skipped }
+  summary: { type: Object, required: true },
+  // True after Undo put the pantry back.
+  undone: { type: Boolean, default: false },
+})
+defineEmits(['undo'])
+
+const STATUS_STYLES = {
+  skipped: 'text-muted ring-1 ring-hairline',
+}
+
+// Counted pieces show only the number ("12 → 10"); other units keep theirs ("200 g → 150 g").
+const amount = (value, unit) =>
+  unit === 'units' ? String(Number(value)) : formatQuantity(value, unit)
+
+// One row per pantry item used, then the ingredients whose measure could not be converted.
+const rows = computed(() => [
+  ...props.summary.consumed.map((entry, index) => ({
+    key: `consumed-${index}`,
+    name: entry.name,
+    status: 'removed',
+    used: `Used ${entry.approximate ? '≈ ' : ''}${amount(entry.removed, entry.unit)}`,
+    before: amount(entry.before, entry.unit),
+    after: amount(entry.remaining, entry.unit),
+  })),
+  ...props.summary.skipped.map((entry, index) => ({
+    key: `skipped-${index}`,
+    name: entry.name,
+    status: 'skipped',
+    used: entry.measure ? `“${entry.measure}” can't be measured` : 'No amount in the recipe',
+    after: 'Not removed',
+  })),
+])
+</script>

@@ -1,5 +1,6 @@
 <!--
-  US-40: end of Cook Mode. Shows how the pantry changed, with Undo.
+  US-40: end of Cook Mode. Shows how the pantry changed (with Undo) and the ingredients that
+  were not in the pantry, each with its own cart button to add it to the shopping list.
 -->
 <template>
   <div class="grid gap-3 text-left">
@@ -65,21 +66,63 @@
         </li>
       </ul>
     </section>
+
+    <section
+      v-if="summary.missing.length"
+      data-testid="meal-completion-missing-ingredients"
+      aria-labelledby="meal-completion-missing-title"
+      class="card rounded-[28px] bg-surface p-3.5"
+    >
+      <div class="flex min-h-8 items-center px-1">
+        <h3 id="meal-completion-missing-title" class="text-sm font-semibold">Not in your pantry</h3>
+      </div>
+      <ul class="mt-3 grid gap-2">
+        <li
+          v-for="ingredient in summary.missing"
+          :key="ingredient.name"
+          data-testid="meal-completion-missing-ingredient-row"
+          :data-ingredient-name="ingredient.name"
+          class="flex items-center gap-3 rounded-[20px] bg-tile p-2 pr-2.5 text-sm"
+        >
+          <FoodIcon :name="ingredient.name" size="sm" rounded="rounded-[14px]" />
+          <span class="min-w-0 flex-1">
+            <span
+              data-testid="meal-completion-missing-ingredient-name"
+              class="block truncate font-medium"
+              >{{ ingredient.name }}</span
+            >
+            <span v-if="ingredient.measure" class="block truncate text-xs text-muted">{{
+              ingredient.measure
+            }}</span>
+          </span>
+          <button
+            type="button"
+            data-testid="meal-completion-add-to-shopping-list-button"
+            :aria-label="`Add ${ingredient.name} to the shopping list`"
+            class="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-white hover:bg-ink-soft"
+            @click="$emit('add', ingredient.name)"
+          >
+            <AppIcon name="cart" class="h-4 w-4" />
+          </button>
+        </li>
+      </ul>
+    </section>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import FoodIcon from '@/components/ui/FoodIcon.vue'
 import { formatQuantity } from '@/utils/mealCompletion'
 
 const props = defineProps({
-  // Plan returned by the pantry store: { consumed, skipped }
+  // Plan returned by the pantry store: { consumed, skipped, missing }
   summary: { type: Object, required: true },
   // True after Undo put the pantry back.
   undone: { type: Boolean, default: false },
 })
-defineEmits(['undo'])
+defineEmits(['undo', 'add'])
 
 const STATUS_STYLES = {
   depleted: 'bg-status-today-tint text-status-today-ink',

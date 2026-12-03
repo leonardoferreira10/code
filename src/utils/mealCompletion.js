@@ -129,18 +129,24 @@ const byExpiration = (a, b) => a.expirationDate.localeCompare(b.expirationDate)
  * What cooking the recipe takes from the pantry, without changing it.
  * - consumed: ingredients taken from the pantry (amount before, removed and left, used up or not)
  * - skipped: ingredients in the pantry whose measure cannot be converted (nothing removed)
+ * - missing: ingredients that are not in the pantry (each name once)
  * - updates: [{ id, quantity }] for the pantry; quantity 0 means the item is used up
  */
 export function planMealCompletion(ingredients, pantryItems) {
   const stock = new Map(pantryItems.map((item) => [item.id, item.quantity]))
   const consumed = [],
-    skipped = []
+    skipped = [],
+    missing = []
 
   for (const ingredient of ingredients ?? []) {
     const batches = pantryItems
       .filter((item) => sameIngredient(item.name, ingredient.name))
       .sort(byExpiration)
-    if (!batches.length) continue
+    if (!batches.length) {
+      if (!missing.some((entry) => sameIngredient(entry.name, ingredient.name)))
+        missing.push(ingredient)
+      continue
+    }
 
     // Base units (g, mL or units) still to take; several batches of the same item
     // (e.g. two packs of butter) are emptied one after the other.
@@ -174,5 +180,5 @@ export function planMealCompletion(ingredients, pantryItems) {
   const updates = pantryItems
     .filter((item) => stock.get(item.id) !== item.quantity)
     .map((item) => ({ id: item.id, quantity: Math.max(0, stock.get(item.id)) }))
-  return { consumed, skipped, updates }
+  return { consumed, skipped, missing, updates }
 }

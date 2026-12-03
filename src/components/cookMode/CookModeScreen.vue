@@ -139,7 +139,13 @@
       <div
         class="glass m-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex gap-2 rounded-[28px] p-2"
       >
-        <BaseButton v-if="finished" class="w-full" @click="$emit('close')">
+        <!-- US-40: leaving adds nothing else to the shopping list ("Continue"). -->
+        <BaseButton
+          v-if="finished"
+          data-testid="meal-completion-continue-button"
+          class="w-full"
+          @click="$emit('close')"
+        >
           Back to recipe
         </BaseButton>
         <template v-else>

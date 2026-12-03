@@ -82,6 +82,7 @@ const props = defineProps({
 defineEmits(['undo'])
 
 const STATUS_STYLES = {
+  depleted: 'bg-status-today-tint text-status-today-ink',
   skipped: 'text-muted ring-1 ring-hairline',
 }
 
@@ -94,10 +95,10 @@ const rows = computed(() => [
   ...props.summary.consumed.map((entry, index) => ({
     key: `consumed-${index}`,
     name: entry.name,
-    status: 'removed',
+    status: entry.depleted ? 'depleted' : 'removed',
     used: `Used ${entry.approximate ? '≈ ' : ''}${amount(entry.removed, entry.unit)}`,
     before: amount(entry.before, entry.unit),
-    after: amount(entry.remaining, entry.unit),
+    after: entry.depleted ? 'Used up · removed' : amount(entry.remaining, entry.unit),
   })),
   ...props.summary.skipped.map((entry, index) => ({
     key: `skipped-${index}`,

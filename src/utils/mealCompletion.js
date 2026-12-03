@@ -124,9 +124,9 @@ export function formatQuantity(amount, unit) {
 
 /**
  * What cooking the recipe takes from the pantry, without changing it.
- * - consumed: ingredients taken from the pantry (amount before, removed and left)
+ * - consumed: ingredients taken from the pantry (amount before, removed and left, used up or not)
  * - skipped: ingredients in the pantry whose measure cannot be converted (nothing removed)
- * - updates: [{ id, quantity }] for the pantry
+ * - updates: [{ id, quantity }] for the pantry; quantity 0 means the item is used up
  */
 export function planMealCompletion(ingredients, pantryItems) {
   const consumed = [],
@@ -141,6 +141,7 @@ export function planMealCompletion(ingredients, pantryItems) {
       continue
     }
     const removed = roundQuantity(Math.min(needed.amount, item.quantity))
+    const remaining = roundQuantity(item.quantity - removed)
     consumed.push({
       id: item.id,
       name: ingredient.name,
@@ -148,7 +149,8 @@ export function planMealCompletion(ingredients, pantryItems) {
       unit: item.unit,
       before: item.quantity,
       removed,
-      remaining: roundQuantity(item.quantity - removed),
+      remaining,
+      depleted: remaining <= 0,
       approximate: needed.approximate,
     })
   }

@@ -86,7 +86,7 @@ export const usePantryStore = defineStore('pantry', () => {
     persist()
   }
 
-  // US-40: takes what a cooked recipe used out of the pantry.
+  // US-40: takes what a cooked recipe used out of the pantry. Used-up items are removed.
   // Returns the plan, so the end of Cook Mode can show what was removed, with the items as
   // they were before (`previous`), so Undo can put them back.
   function consumeIngredients(ingredients) {
@@ -99,17 +99,18 @@ export const usePantryStore = defineStore('pantry', () => {
       const item = items.value.find((entry) => entry.id === id)
       if (item) item.quantity = quantity
     }
+    items.value = items.value.filter((item) => item.quantity > 0)
     persist()
     return { ...plan, previous }
   }
 
-  // US-40: Undo at the end of Cook Mode puts the quantities back.
+  // US-40: Undo at the end of Cook Mode. Quantities go back and used-up items return in place.
   function undoConsumption(previous) {
     for (const { item } of previous) {
       const current = items.value.find((entry) => entry.id === item.id)
       if (current) current.quantity = item.quantity
     }
-    persist()
+    restoreItems(previous)
   }
 
   return {

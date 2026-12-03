@@ -42,6 +42,12 @@ export function useMealCompletion(recipe) {
     for (const { name } of summary.value?.missing ?? []) addMissing(name)
   }
 
+  // Tapping "Added" takes the ingredient off the shopping list again.
+  function removeMissing(name) {
+    const item = listItemFor(name)
+    if (item) shoppingList.removeItem(item.id)
+  }
+
   return {
     summary,
     timesCooked,
@@ -51,5 +57,6 @@ export function useMealCompletion(recipe) {
     undo,
     addMissing,
     addAllMissing,
+    removeMissing,
   }
 }

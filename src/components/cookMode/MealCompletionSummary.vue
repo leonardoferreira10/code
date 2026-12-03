@@ -111,9 +111,9 @@
             type="button"
             data-testid="meal-completion-add-to-shopping-list-button"
             data-added="true"
-            :aria-label="`${ingredient.name} added to the shopping list`"
-            disabled
-            class="added-in flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-lime px-3.5 text-xs font-semibold text-lime-ink"
+            :aria-label="`${ingredient.name} added to the shopping list. Remove it`"
+            class="added-in pressable flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-lime px-3.5 text-xs font-semibold text-lime-ink"
+            @click="$emit('remove', ingredient.name)"
           >
             <AppIcon name="check" class="h-3.5 w-3.5" stroke-width="2.5" />Added
           </button>
@@ -149,7 +149,7 @@ const props = defineProps({
   // Names of the missing ingredients that are already on the shopping list.
   addedNames: { type: Array, default: () => [] },
 })
-defineEmits(['undo', 'add', 'add-all'])
+defineEmits(['undo', 'add', 'add-all', 'remove'])
 
 const STATUS_STYLES = {
   depleted: 'bg-status-today-tint text-status-today-ink',

@@ -2,6 +2,7 @@
   US-19: recipe details with the ingredients in stock, the missing ones and the overlap.
   US-8: the recipe can be saved to the Recipe Book from here, and then added to a collection.
   Opened from the Recipe Book ("manage"), a gear manages its collections or removes it instead.
+  US-32: Cook Mode starts from here and opens over the details.
   Side panel on desktop, full screen on mobile (same pattern as the shopping list).
 -->
 <template>
@@ -67,6 +68,26 @@
             <p class="mt-1.5 text-sm text-muted">
               {{ [match.recipe.category, match.recipe.area].filter(Boolean).join(' · ') }}
             </p>
+
+            <div class="card mt-5 flex items-center gap-3 rounded-[26px] bg-surface p-3 pl-4">
+              <span
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lime text-lime-ink"
+              >
+                <AppIcon name="recipes" class="h-5 w-5" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-semibold">Cook Mode</span>
+                <span class="block text-xs text-muted">{{ stepsLabel }}</span>
+              </span>
+              <BaseButton
+                data-testid="recipe-start-cooking-button"
+                class="!px-4 !py-2.5"
+                :disabled="!steps.length"
+                @click="startCooking"
+              >
+                Start Cooking
+              </BaseButton>
+            </div>
 
             <div class="card mt-5 rounded-[26px] bg-surface p-4">
               <div class="flex items-end justify-between">
@@ -181,6 +202,14 @@
       @removed="$emit('removed', $event)"
     />
   </Teleport>
+
+  <CookModeScreen v-if="cooking" :recipe="match.recipe" :steps="steps" @close="cooking = false" />
+  <MissingIngredientsDialog
+    v-if="warningMissing"
+    :missing="match.missing"
+    @close="warningMissing = false"
+    @continue="continueCooking"
+  />
 </template>
 
 <script setup>
@@ -191,7 +220,10 @@ import FoodIcon from '@/components/ui/FoodIcon.vue'
 import SaveRecipeButton from '@/components/recipeBook/SaveRecipeButton.vue'
 import SaveToCollectionPicker from '@/components/recipeBook/SaveToCollectionPicker.vue'
 import ManageRecipeDialog from '@/components/recipeBook/ManageRecipeDialog.vue'
+import CookModeScreen from '@/components/cookMode/CookModeScreen.vue'
+import MissingIngredientsDialog from '@/components/cookMode/MissingIngredientsDialog.vue'
 import { UNIT_LABELS } from '@/utils/pantry'
+import { cookingSteps } from '@/utils/cookMode'
 
 const props = defineProps({
   match: { type: Object, required: true },
@@ -226,6 +258,26 @@ const groups = computed(() => [
     empty: 'You have every ingredient.',
   },
 ])
+
+// US-32: the recipe's instructions, one step at a time.
+const steps = computed(() => cookingSteps(props.match.recipe))
+const cooking = ref(false)
+const warningMissing = ref(false)
+
+// With ingredients missing from the pantry, the user confirms before Cook Mode starts.
+function startCooking() {
+  if (props.match.missing.length) warningMissing.value = true
+  else cooking.value = true
+}
+function continueCooking() {
+  warningMissing.value = false
+  cooking.value = true
+}
+const stepsLabel = computed(() =>
+  steps.value.length
+    ? `${steps.value.length} steps, one at a time`
+    : 'No cooking steps for this recipe',
+)
 
 const countLabel = (count) => `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`
 const quantityLabel = (item) => `${item.quantity} ${UNIT_LABELS[item.unit] ?? item.unit}`

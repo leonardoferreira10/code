@@ -18,9 +18,14 @@ export function useCookMode(steps) {
     if (!isFirst.value) index.value--
   }
 
+  // Jumps to a step, e.g. when the user taps the timer chip of that step.
+  function goTo(position) {
+    if (position >= 0 && position < total.value) index.value = position
+  }
+
   function finish() {
     if (isLast.value) finished.value = true
   }
 
-  return { index, total, current, isFirst, isLast, finished, next, previous, finish }
+  return { index, total, current, isFirst, isLast, finished, next, previous, goTo, finish }
 }

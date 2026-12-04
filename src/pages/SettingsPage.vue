@@ -1,6 +1,7 @@
 <!--
   US-10: Settings, profile management and data portability.
-  Household profiles can be edited or deleted here, and all the data can be exported.
+  Household profiles can be edited or deleted here, and all the data can be exported
+  to a backup file and imported again.
 -->
 <template>
   <DashboardLayout>
@@ -17,7 +18,7 @@
           :active-id="profiles.activeProfileId"
           @open="editing = $event"
         />
-        <YourDataCard @export="exportData" />
+        <YourDataCard :import-error="importError" @export="exportData" @import="importFile" />
       </div>
     </div>
 
@@ -47,17 +48,18 @@ import DeleteProfileDialog from '@/components/settings/DeleteProfileDialog.vue'
 import ProfileEditorDialog from '@/components/settings/ProfileEditorDialog.vue'
 import SettingsProfilesCard from '@/components/settings/SettingsProfilesCard.vue'
 import YourDataCard from '@/components/settings/YourDataCard.vue'
-import { readAppData, resetAppData } from '@/services/appData'
+import { overwriteAppData, readAppData, resetAppData } from '@/services/appData'
 import { downloadJson } from '@/services/download'
 import { useNoticeStore } from '@/stores/notice'
 import { useProfilesStore } from '@/stores/profiles'
-import { backupFileName, createBackup } from '@/utils/dataPortability'
+import { backupFileName, createBackup, parseBackup } from '@/utils/dataPortability'
 
 const profiles = useProfilesStore()
 const notice = useNoticeStore()
 const router = useRouter()
 const editing = ref(null) // profile open in the editor
 const deleting = ref(null) // profile waiting for the delete confirmation
+const importError = ref('')
 
 function saveProfile(changes) {
   const profile = profiles.updateProfile(editing.value.id, changes)
@@ -94,5 +96,24 @@ function exportData() {
   const now = new Date()
   downloadJson(backupFileName(now), createBackup(readAppData(), now))
   notice.show('Data exported successfully', { testId: 'settings-export' })
+}
+
+async function importFile(file) {
+  importError.value = ''
+  let backup
+  try {
+    backup = parseBackup(await file.text())
+  } catch (error) {
+    importError.value = error.message
+    return
+  }
+  finishImport(backup.data)
+}
+
+// The imported data is shown in the pantry.
+function finishImport(data) {
+  overwriteAppData(data)
+  router.push({ name: 'pantry' })
+  notice.show('Backup imported', { testId: 'settings-import' })
 }
 </script>

@@ -77,6 +77,13 @@ export const useRecipeBookStore = defineStore('recipeBook', () => {
     persist()
   }
 
+  // US-10: replaces the saved recipes and the collections (import or reset).
+  function replaceAll(data) {
+    recipes.value = [...data.recipes]
+    collections.value = [...data.collections]
+    persist()
+  }
+
   return {
     recipes,
     collections,
@@ -86,5 +93,6 @@ export const useRecipeBookStore = defineStore('recipeBook', () => {
     createCollection,
     addToCollection,
     removeFromCollection,
+    replaceAll,
   }
 })

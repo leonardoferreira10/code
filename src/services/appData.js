@@ -1,0 +1,31 @@
+// US-10: all the data the app keeps on this device, read and written as one object:
+// { profiles: { profiles, activeProfileId }, pantry: { items, categories },
+//   recipeBook: { recipes, collections }, shoppingList: { items } }
+
+import { clearAllState } from '@/services/storage'
+import { usePantryStore } from '@/stores/pantry'
+import { useProfilesStore } from '@/stores/profiles'
+import { useRecipeBookStore } from '@/stores/recipeBook'
+import { useShoppingListStore } from '@/stores/shoppingList'
+
+export function emptyAppData() {
+  return {
+    profiles: { profiles: [], activeProfileId: null },
+    pantry: { items: [], categories: [] },
+    recipeBook: { recipes: [], collections: [] },
+    shoppingList: { items: [] },
+  }
+}
+
+export function writeAppData(data) {
+  useProfilesStore().replaceAll(data.profiles.profiles, data.profiles.activeProfileId)
+  usePantryStore().replaceAll(data.pantry)
+  useRecipeBookStore().replaceAll(data.recipeBook)
+  useShoppingListStore().replaceAll(data.shoppingList)
+}
+
+// Deleting the only profile starts the app again, without any data.
+export function resetAppData() {
+  writeAppData(emptyAppData())
+  clearAllState()
+}

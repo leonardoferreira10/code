@@ -85,5 +85,15 @@ export const usePantryStore = defineStore('pantry', () => {
     persist()
   }
 
-  return { items, categories, addCategory, saveItem, removeItems, restoreItems }
+  // US-10: replaces the whole pantry (import or reset). The default categories always stay.
+  function replaceAll(data) {
+    categories.value = [
+      ...DEFAULT_CATEGORIES,
+      ...(data.categories ?? []).filter((name) => !DEFAULT_CATEGORIES.includes(name)),
+    ]
+    items.value = [...data.items]
+    persist()
+  }
+
+  return { items, categories, addCategory, saveItem, removeItems, restoreItems, replaceAll }
 })

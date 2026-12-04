@@ -74,6 +74,15 @@ export const useProfilesStore = defineStore('profiles', () => {
     return profiles.value[index]
   }
 
+  // US-10: replaces every profile (import or reset). The given profile stays active if it exists.
+  function replaceAll(list, activeId = null) {
+    profiles.value = [...list]
+    activeProfileId.value = list.some((profile) => profile.id === activeId)
+      ? activeId
+      : (list[0]?.id ?? null)
+    persist()
+  }
+
   return {
     profiles,
     activeProfileId,
@@ -83,5 +92,6 @@ export const useProfilesStore = defineStore('profiles', () => {
     setActiveProfile,
     updateProfile,
     deleteProfile,
+    replaceAll,
   }
 })

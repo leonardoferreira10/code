@@ -42,6 +42,17 @@ export const useProfilesStore = defineStore('profiles', () => {
     return profile
   }
 
+  // When the active profile is deleted, the first remaining profile becomes active.
+  function deleteProfile(id) {
+    profiles.value = profiles.value.filter((profile) => profile.id !== id)
+
+    if (activeProfileId.value === id) {
+      activeProfileId.value = profiles.value[0]?.id ?? null
+    }
+
+    persist()
+  }
+
   function setActiveProfile(id) {
     if (!profiles.value.some((profile) => profile.id === id)) {
       return
@@ -71,5 +82,6 @@ export const useProfilesStore = defineStore('profiles', () => {
     addProfile,
     setActiveProfile,
     updateProfile,
+    deleteProfile,
   }
 })

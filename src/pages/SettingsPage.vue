@@ -1,6 +1,6 @@
 <!--
   US-10: Settings, profile management and data portability.
-  Household profiles can be edited here.
+  Household profiles can be edited or deleted here.
 -->
 <template>
   <DashboardLayout>
@@ -26,13 +26,22 @@
       :profile="editing"
       @close="editing = null"
       @save="saveProfile"
+      @delete="askDelete"
+    />
+    <DeleteProfileDialog
+      v-if="deleting"
+      :profile="deleting"
+      :description="deleteDescription"
+      @close="deleting = null"
+      @confirm="deleteProfile"
     />
   </DashboardLayout>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import DashboardLayout from '@/layouts/DashboardLayout.vue'
+import DeleteProfileDialog from '@/components/settings/DeleteProfileDialog.vue'
 import ProfileEditorDialog from '@/components/settings/ProfileEditorDialog.vue'
 import SettingsProfilesCard from '@/components/settings/SettingsProfilesCard.vue'
 import { useNoticeStore } from '@/stores/notice'
@@ -41,10 +50,27 @@ import { useProfilesStore } from '@/stores/profiles'
 const profiles = useProfilesStore()
 const notice = useNoticeStore()
 const editing = ref(null) // profile open in the editor
+const deleting = ref(null) // profile waiting for the delete confirmation
 
 function saveProfile(changes) {
   const profile = profiles.updateProfile(editing.value.id, changes)
   editing.value = null
   notice.show(`${profile.name} updated`, { testId: 'settings-toast' })
+}
+
+const deleteDescription = computed(
+  () => `Recipes will no longer use ${deleting.value?.name}'s diet and allergies.`,
+)
+
+function askDelete() {
+  deleting.value = editing.value
+  editing.value = null
+}
+
+function deleteProfile() {
+  const { id, name } = deleting.value
+  deleting.value = null
+  profiles.deleteProfile(id)
+  notice.show(`${name} deleted`, { testId: 'settings-toast' })
 }
 </script>

@@ -1,6 +1,6 @@
 <!--
   US-10: changes the typical servings, the diet, the allergies and the excluded ingredients of a
-  household profile.
+  household profile, or deletes it.
 -->
 <template>
   <BaseDialog
@@ -56,6 +56,14 @@
           >Save</BaseButton
         >
       </div>
+      <BaseButton
+        variant="ghost"
+        class="mt-2 w-full !text-status-today"
+        data-testid="delete-profile-button"
+        @click="close(() => emit('delete'))"
+      >
+        <AppIcon name="trash" class="h-4 w-4" />Delete Profile
+      </BaseButton>
     </template>
   </BaseDialog>
 </template>
@@ -63,6 +71,7 @@
 <script setup>
 import { ref } from 'vue'
 import ExcludedIngredientsField from '@/components/onboarding/ExcludedIngredientsField.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseDialog from '@/components/ui/BaseDialog.vue'
 import SelectableChip from '@/components/ui/SelectableChip.vue'
@@ -79,7 +88,7 @@ import { toggleLifestyle, toggleValue } from '@/utils/profile'
 const props = defineProps({
   profile: { type: Object, required: true },
 })
-const emit = defineEmits(['close', 'save'])
+const emit = defineEmits(['close', 'save', 'delete'])
 
 // The editor works on a copy: nothing changes until "Save".
 const servings = ref(props.profile.servings)

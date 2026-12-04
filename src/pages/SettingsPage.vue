@@ -1,6 +1,6 @@
 <!--
   US-10: Settings, profile management and data portability.
-  Household profiles can be edited or deleted here.
+  Household profiles can be edited or deleted here, and all the data can be exported.
 -->
 <template>
   <DashboardLayout>
@@ -17,6 +17,7 @@
           :active-id="profiles.activeProfileId"
           @open="editing = $event"
         />
+        <YourDataCard @export="exportData" />
       </div>
     </div>
 
@@ -45,9 +46,12 @@ import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import DeleteProfileDialog from '@/components/settings/DeleteProfileDialog.vue'
 import ProfileEditorDialog from '@/components/settings/ProfileEditorDialog.vue'
 import SettingsProfilesCard from '@/components/settings/SettingsProfilesCard.vue'
-import { resetAppData } from '@/services/appData'
+import YourDataCard from '@/components/settings/YourDataCard.vue'
+import { readAppData, resetAppData } from '@/services/appData'
+import { downloadJson } from '@/services/download'
 import { useNoticeStore } from '@/stores/notice'
 import { useProfilesStore } from '@/stores/profiles'
+import { backupFileName, createBackup } from '@/utils/dataPortability'
 
 const profiles = useProfilesStore()
 const notice = useNoticeStore()
@@ -84,5 +88,11 @@ function deleteProfile() {
   }
   profiles.deleteProfile(id)
   notice.show(`${name} deleted`, { testId: 'settings-toast' })
+}
+
+function exportData() {
+  const now = new Date()
+  downloadJson(backupFileName(now), createBackup(readAppData(), now))
+  notice.show('Data exported successfully', { testId: 'settings-export' })
 }
 </script>

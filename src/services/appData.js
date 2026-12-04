@@ -17,6 +17,21 @@ export function emptyAppData() {
   }
 }
 
+// A plain copy (the stores hold reactive proxies), so later changes in the app do not change it.
+export function readAppData() {
+  const profiles = useProfilesStore()
+  const pantry = usePantryStore()
+  const recipeBook = useRecipeBookStore()
+  const shoppingList = useShoppingListStore()
+  const data = {
+    profiles: { profiles: profiles.profiles, activeProfileId: profiles.activeProfileId },
+    pantry: { items: pantry.items, categories: pantry.categories },
+    recipeBook: { recipes: recipeBook.recipes, collections: recipeBook.collections },
+    shoppingList: { items: shoppingList.items },
+  }
+  return JSON.parse(JSON.stringify(data))
+}
+
 export function writeAppData(data) {
   useProfilesStore().replaceAll(data.profiles.profiles, data.profiles.activeProfileId)
   usePantryStore().replaceAll(data.pantry)

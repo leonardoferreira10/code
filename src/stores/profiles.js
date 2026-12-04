@@ -42,12 +42,44 @@ export const useProfilesStore = defineStore('profiles', () => {
     return profile
   }
 
+  // When the active profile is deleted, the first remaining profile becomes active.
+  function deleteProfile(id) {
+    profiles.value = profiles.value.filter((profile) => profile.id !== id)
+
+    if (activeProfileId.value === id) {
+      activeProfileId.value = profiles.value[0]?.id ?? null
+    }
+
+    persist()
+  }
+
   function setActiveProfile(id) {
     if (!profiles.value.some((profile) => profile.id === id)) {
       return
     }
 
     activeProfileId.value = id
+    persist()
+  }
+
+  // US-10: only the preferences can change; the id always stays the same.
+  function updateProfile(id, changes) {
+    const index = profiles.value.findIndex((profile) => profile.id === id)
+    if (index === -1) {
+      throw new Error('This profile no longer exists.')
+    }
+
+    profiles.value[index] = { ...profiles.value[index], ...changes, id }
+    persist()
+    return profiles.value[index]
+  }
+
+  // US-10: replaces every profile (import or reset). The given profile stays active if it exists.
+  function replaceAll(list, activeId = null) {
+    profiles.value = [...list]
+    activeProfileId.value = list.some((profile) => profile.id === activeId)
+      ? activeId
+      : (list[0]?.id ?? null)
     persist()
   }
 
@@ -58,5 +90,8 @@ export const useProfilesStore = defineStore('profiles', () => {
     activeProfile,
     addProfile,
     setActiveProfile,
+    updateProfile,
+    deleteProfile,
+    replaceAll,
   }
 })

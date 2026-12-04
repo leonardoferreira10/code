@@ -12,6 +12,17 @@ export function loadState(key, fallback) {
   }
 }
 
+// US-10: deletes everything SmartPantry saved on this device.
+export function clearAllState() {
+  try {
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith(KEY_PREFIX))
+      .forEach((key) => localStorage.removeItem(key))
+  } catch {
+    // Storage unavailable: there is nothing saved to delete.
+  }
+}
+
 export function saveState(key, value) {
   try {
     localStorage.setItem(KEY_PREFIX + key, JSON.stringify(value))

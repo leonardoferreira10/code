@@ -86,6 +86,16 @@ export const usePantryStore = defineStore('pantry', () => {
     persist()
   }
 
+  // US-10: replaces the whole pantry (import or reset). The default categories always stay.
+  function replaceAll(data) {
+    categories.value = [
+      ...DEFAULT_CATEGORIES,
+      ...(data.categories ?? []).filter((name) => !DEFAULT_CATEGORIES.includes(name)),
+    ]
+    items.value = [...data.items]
+    persist()
+  }
+
   // US-40: takes what a cooked recipe used out of the pantry. Used-up items are removed.
   // Returns the plan, so the end of Cook Mode can show what was removed, with the items as
   // they were before (`previous`), so Undo can put them back.
@@ -122,5 +132,6 @@ export const usePantryStore = defineStore('pantry', () => {
     restoreItems,
     consumeIngredients,
     undoConsumption,
+    replaceAll,
   }
 })

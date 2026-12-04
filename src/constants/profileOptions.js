@@ -14,6 +14,9 @@ export const DIETARY_LIFESTYLES = [
   { value: 'lactose-free', label: 'Lactose-free' },
 ]
 
+// A person follows at most one of these diets, so choosing one replaces the other.
+export const MAIN_DIETS = ['vegetarian', 'vegan', 'pescatarian']
+
 export const FOOD_ALLERGENS = [
   { value: 'gluten', label: 'Gluten' },
   { value: 'milk', label: 'Milk' },

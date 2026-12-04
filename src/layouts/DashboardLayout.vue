@@ -9,6 +9,7 @@
       </main>
     </div>
     <AppBottomNav />
+    <AppToast :toast="notice.toast" :test-id="notice.toast?.testId" @action="notice.runAction" />
   </div>
 </template>
 
@@ -16,4 +17,8 @@
 import AppBottomNav from '@/components/layout/AppBottomNav.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
+import AppToast from '@/components/ui/AppToast.vue'
+import { useNoticeStore } from '@/stores/notice'
+
+const notice = useNoticeStore()
 </script>

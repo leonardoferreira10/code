@@ -1,6 +1,8 @@
 <!--
   US-32: Cook Mode. Full screen on mobile, side panel on desktop (opened over the recipe details).
   Shows one cooking step at a time so the user can focus on preparing the meal.
+  Each step with a time has its own timer and all of them count at the same time.
+  US-40: Finish Cooking updates the pantry and the last page shows what was used.
 -->
 <template>
   <Teleport to="body">
@@ -43,6 +45,13 @@
             :class="finished || number <= index + 1 ? 'bg-ink' : 'bg-hairline'"
           />
         </ol>
+        <CookTimerChips
+          v-if="!finished"
+          :timers="timers"
+          :current-step="index"
+          :remaining="remaining"
+          @select="goTo"
+        />
       </header>
 
       <div v-if="!finished" class="flex-1 overflow-y-auto px-5 pt-5 pb-6">
@@ -52,15 +61,38 @@
           aria-live="polite"
           class="card rounded-[26px] bg-surface p-5"
         >
-          <span
-            class="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white"
-            aria-hidden="true"
-          >
-            {{ index + 1 }}
-          </span>
+          <div class="flex items-center justify-between gap-3">
+            <span
+              class="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white"
+              aria-hidden="true"
+            >
+              {{ index + 1 }}
+            </span>
+            <!-- Only steps with a time have a timer, and only one per step. -->
+            <button
+              v-if="minutes && !stepTimer"
+              type="button"
+              data-testid="cook-mode-start-timer-button"
+              :data-minutes="minutes"
+              class="pressable flex items-center gap-1.5 rounded-full bg-lime px-3.5 py-1.5 text-xs font-medium text-lime-ink"
+              @click="startTimer"
+            >
+              <AppIcon name="clock" class="h-3.5 w-3.5" />
+              Start {{ minutes }} min timer
+            </button>
+          </div>
           <p data-testid="cook-mode-step-instruction" class="mt-4 text-lg leading-snug">
             {{ current }}
           </p>
+          <CookStepTimer
+            v-if="stepTimer"
+            :timer="stepTimer"
+            :remaining="remaining(stepTimer)"
+            @pause="pause(index)"
+            @resume="resume(index)"
+            @stop="stop(index)"
+            @restart="restart(index)"
+          />
         </article>
 
         <!-- Only the ingredients used in the current step are highlighted. -->
@@ -100,24 +132,55 @@
         </section>
       </div>
 
-      <div v-else class="flex flex-1 flex-col items-center justify-center px-8 text-center">
-        <span class="flex h-24 w-24 items-center justify-center rounded-full bg-lime text-lime-ink">
-          <AppIcon name="check" class="h-10 w-10" stroke-width="2.5" />
-        </span>
-        <p
-          data-testid="cook-mode-completion-message"
-          role="status"
-          class="mt-8 text-[28px] leading-tight font-semibold tracking-[-0.03em]"
-        >
-          Recipe completed
-        </p>
-        <p class="mt-2 text-sm text-muted">{{ recipe.name }} is ready. Enjoy your meal!</p>
+      <!-- US-40: the pantry is only updated here, after Finish Cooking. -->
+      <div v-else class="flex-1 overflow-y-auto px-5 pt-6 pb-6">
+        <div class="flex items-center gap-4">
+          <span
+            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-lime text-lime-ink"
+          >
+            <AppIcon name="check" class="h-6 w-6" stroke-width="2.5" />
+          </span>
+          <div class="min-w-0">
+            <p
+              data-testid="cook-mode-completion-message"
+              role="status"
+              class="text-[22px] leading-tight font-semibold tracking-[-0.03em]"
+            >
+              Recipe completed
+            </p>
+            <p class="mt-0.5 text-sm text-muted">
+              Enjoy your meal!<template v-if="timesCooked">
+                ·
+                <span data-testid="recipe-cooking-counter" class="font-medium text-ink"
+                  >Cooked {{ timesCooked }} {{ timesCooked === 1 ? 'time' : 'times' }}</span
+                ></template
+              >
+            </p>
+          </div>
+        </div>
+        <MealCompletionSummary
+          v-if="summary"
+          :summary="summary"
+          :undone="undone"
+          :added-names="addedNames"
+          class="mt-5"
+          @undo="undo"
+          @add="addMissing"
+          @add-all="addAllMissing"
+          @remove="removeMissing"
+        />
       </div>
 
       <div
         class="glass m-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] flex gap-2 rounded-[28px] p-2"
       >
-        <BaseButton v-if="finished" class="w-full" @click="$emit('close')">
+        <!-- US-40: leaving adds nothing else to the shopping list ("Continue"). -->
+        <BaseButton
+          v-if="finished"
+          data-testid="meal-completion-continue-button"
+          class="w-full"
+          @click="$emit('close')"
+        >
           Back to recipe
         </BaseButton>
         <template v-else>
@@ -144,13 +207,28 @@
             v-else
             data-testid="cook-mode-finish-cooking-button"
             class="flex-1"
-            @click="finish"
+            @click="requestFinish"
           >
             ✓ Finish Cooking
           </BaseButton>
         </template>
       </div>
     </section>
+
+    <!-- Finishing with timers still counting asks first, so no timer is lost by mistake. -->
+    <BaseDialog
+      v-if="confirmingFinish"
+      title="Timers still running"
+      :description="finishWarning"
+      @close="confirmingFinish = false"
+    >
+      <template #default="{ close }">
+        <div class="mt-5 flex justify-end gap-2">
+          <BaseButton variant="secondary" autofocus @click="close()">Keep cooking</BaseButton>
+          <BaseButton @click="close(finishCooking)">Finish anyway</BaseButton>
+        </div>
+      </template>
+    </BaseDialog>
   </Teleport>
 </template>
 
@@ -158,9 +236,16 @@
 import { computed, onBeforeUnmount, onMounted, ref, toRef } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseDialog from '@/components/ui/BaseDialog.vue'
 import FoodIcon from '@/components/ui/FoodIcon.vue'
+import CookStepTimer from '@/components/cookMode/CookStepTimer.vue'
+import CookTimerChips from '@/components/cookMode/CookTimerChips.vue'
+import MealCompletionSummary from '@/components/cookMode/MealCompletionSummary.vue'
 import { useCookMode } from '@/composables/useCookMode'
+import { useCookTimers } from '@/composables/useCookTimers'
+import { useMealCompletion } from '@/composables/useMealCompletion'
 import { stepIngredients } from '@/utils/cookMode'
+import { stepMinutes, timerLabel } from '@/utils/cookTimers'
 
 const props = defineProps({
   recipe: { type: Object, required: true },
@@ -168,12 +253,51 @@ const props = defineProps({
 })
 defineEmits(['close'])
 
-const { index, total, current, isFirst, isLast, finished, next, previous, finish } = useCookMode(
-  toRef(props, 'steps'),
-)
+const { index, total, current, isFirst, isLast, finished, next, previous, goTo, finish } =
+  useCookMode(toRef(props, 'steps'))
+const { timers, runningCount, find, remaining, start, pause, resume, stop, restart, stopAll } =
+  useCookTimers()
+
+const {
+  summary,
+  timesCooked,
+  undone,
+  addedNames,
+  complete,
+  undo,
+  addMissing,
+  addAllMissing,
+  removeMissing,
+} = useMealCompletion(toRef(props, 'recipe'))
 
 const ingredients = computed(() => stepIngredients(props.recipe.ingredients, current.value))
 const usedCount = computed(() => ingredients.value.filter((ingredient) => ingredient.inStep).length)
+
+// Timer of the current step: its minutes come from the text ("for 6 minutes" gives 6).
+const minutes = computed(() => stepMinutes(current.value))
+const stepTimer = computed(() => find(index.value))
+
+function startTimer() {
+  start(index.value, minutes.value, timerLabel(ingredients.value, index.value + 1))
+}
+
+const confirmingFinish = ref(false)
+const finishWarning = computed(() => {
+  const count = runningCount.value
+  return `${count} ${count === 1 ? 'timer is' : 'timers are'} still counting. Finish cooking anyway?`
+})
+
+function requestFinish() {
+  if (runningCount.value) confirmingFinish.value = true
+  else finishCooking()
+}
+
+// US-40: the ingredients are taken from the pantry once, when the last step is finished.
+function finishCooking() {
+  stopAll()
+  finish()
+  if (finished.value) complete()
+}
 
 // Focus goes into Cook Mode and back to "Start Cooking" when it closes.
 const closeButton = ref(null)

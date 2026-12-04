@@ -51,6 +51,18 @@ export const useProfilesStore = defineStore('profiles', () => {
     persist()
   }
 
+  // US-10: only the preferences can change; the id always stays the same.
+  function updateProfile(id, changes) {
+    const index = profiles.value.findIndex((profile) => profile.id === id)
+    if (index === -1) {
+      throw new Error('This profile no longer exists.')
+    }
+
+    profiles.value[index] = { ...profiles.value[index], ...changes, id }
+    persist()
+    return profiles.value[index]
+  }
+
   return {
     profiles,
     activeProfileId,
@@ -58,5 +70,6 @@ export const useProfilesStore = defineStore('profiles', () => {
     activeProfile,
     addProfile,
     setActiveProfile,
+    updateProfile,
   }
 })

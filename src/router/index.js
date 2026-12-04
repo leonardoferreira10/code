@@ -38,6 +38,12 @@ const routes = [
     meta: { requiresProfile: true },
   },
   {
+    path: '/settings',
+    name: 'settings',
+    component: () => import('../pages/SettingsPage.vue'),
+    meta: { requiresProfile: true },
+  },
+  {
     path: '/:pathMatch(.*)*',
     redirect: { name: 'welcome' },
   },

@@ -4,6 +4,7 @@ import {
   DEFAULT_SERVINGS,
   DIETARY_LIFESTYLES,
   FOOD_ALLERGENS,
+  MAIN_DIETS,
   NO_RESTRICTIONS_LABEL,
   SERVINGS_MAX,
   SERVINGS_MIN,
@@ -46,6 +47,15 @@ export function validateProfileName(name, existingProfiles = [], ignoreId = null
 /** Adds or removes a value from a list, returning a new list. */
 export function toggleValue(list, value) {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
+}
+
+/**
+ * Toggles a dietary lifestyle. Vegetarian, vegan and pescatarian exclude each other, so picking
+ * one of them replaces the previous one; the others (e.g. gluten-free) can be combined.
+ */
+export function toggleLifestyle(list, value) {
+  if (list.includes(value) || !MAIN_DIETS.includes(value)) return toggleValue(list, value)
+  return [...list.filter((item) => !MAIN_DIETS.includes(item)), value]
 }
 
 export function hasIngredient(list, ingredient) {

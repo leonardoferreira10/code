@@ -1,6 +1,7 @@
 // US-10: pure helpers for the backup file (no Vue, no browser APIs).
 
 import { DEFAULT_CATEGORIES, dateKey, validateItem } from '@/utils/pantry'
+import { generateId } from '@/utils/profile'
 import { isValidCollection, isValidSavedRecipe } from '@/utils/recipeBook'
 
 export const BACKUP_APP = 'SmartPantry'
@@ -79,4 +80,108 @@ export function parseBackup(text) {
     throw new Error('This backup has no profiles.')
   }
   return { exportedAt: backup.exportedAt ?? null, data }
+}
+
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
+const roundQuantity = (value) => Math.round(value * 1000) / 1000
+
+/**
+ * Merges the pantry of a backup into the current one:
+ * the same item (same id) does not change; the same name, unit and date adds up the quantities;
+ * the same name with another date stays a separate item, next to the other ones (so each batch
+ * keeps its own expiry alert); anything else is added.
+ * Returns the new items and one summary row per backup item: { item, status, ... }.
+ */
+export function mergePantryItems(current, incoming) {
+  const items = current.map((item) => ({ ...item }))
+  const rows = []
+  for (const item of incoming) {
+    if (items.some((entry) => entry.id === item.id)) {
+      rows.push({ item, status: 'unchanged' })
+      continue
+    }
+    const same = items.find(
+      (entry) =>
+        sameName(entry.name, item.name) &&
+        entry.unit === item.unit &&
+        entry.expirationDate === item.expirationDate,
+    )
+    if (same) {
+      const previousQuantity = same.quantity
+      same.quantity = roundQuantity(Number(same.quantity) + Number(item.quantity))
+      rows.push({
+        item: { ...same },
+        status: 'combined',
+        previousQuantity,
+        addedQuantity: Number(item.quantity),
+      })
+      continue
+    }
+    const others = items.filter((entry) => sameName(entry.name, item.name))
+    if (others.length) items.splice(items.indexOf(others.at(-1)) + 1, 0, { ...item })
+    else items.push({ ...item })
+    rows.push({ item, status: others.length ? 'separate' : 'added', others })
+  }
+  return { items, rows }
+}
+
+// Recipes and collections are merged by id; a collection that exists gets the recipes of both.
+function mergeRecipeBook(current, incoming) {
+  const added = incoming.recipes.filter(
+    (recipe) => !current.recipes.some((entry) => entry.id === recipe.id),
+  )
+  const collections = current.collections.map((collection) => {
+    const other = incoming.collections.find((entry) => entry.id === collection.id)
+    const recipeIds = other ? [...new Set([...collection.recipeIds, ...other.recipeIds])] : []
+    return other ? { ...collection, recipeIds } : collection
+  })
+  for (const collection of incoming.collections) {
+    if (!collections.some((entry) => entry.id === collection.id)) collections.push(collection)
+  }
+  return {
+    recipeBook: { recipes: [...current.recipes, ...added], collections },
+    summary: { added: added.length, existing: incoming.recipes.length - added.length },
+  }
+}
+
+// Profiles are merged by name, so the same person is never duplicated.
+function mergeProfiles(current, incoming) {
+  const profiles = [...current.profiles]
+  const added = []
+  const kept = []
+  for (const profile of incoming.profiles) {
+    if (profiles.some((entry) => sameName(entry.name, profile.name))) {
+      kept.push(profile.name)
+      continue
+    }
+    const idTaken = profiles.some((entry) => entry.id === profile.id)
+    profiles.push(idTaken ? { ...profile, id: generateId() } : profile)
+    added.push(profile.name)
+  }
+  return {
+    profiles: { profiles, activeProfileId: current.activeProfileId },
+    summary: { added, kept },
+  }
+}
+
+/** Merges a backup into the current data. Returns { data, summary } (nothing is changed in place). */
+export function mergeAppData(current, incoming) {
+  const pantry = mergePantryItems(current.pantry.items, incoming.pantry.items)
+  const recipeBook = mergeRecipeBook(current.recipeBook, incoming.recipeBook)
+  const profiles = mergeProfiles(current.profiles, incoming.profiles)
+  const shoppingItems = incoming.shoppingList.items.filter(
+    (item) => !current.shoppingList.items.some((entry) => sameName(entry.name, item.name)),
+  )
+  return {
+    data: {
+      profiles: profiles.profiles,
+      pantry: {
+        categories: [...new Set([...current.pantry.categories, ...incoming.pantry.categories])],
+        items: pantry.items,
+      },
+      recipeBook: recipeBook.recipeBook,
+      shoppingList: { items: [...current.shoppingList.items, ...shoppingItems] },
+    },
+    summary: { pantry: pantry.rows, recipes: recipeBook.summary, profiles: profiles.summary },
+  }
 }

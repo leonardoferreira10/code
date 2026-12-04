@@ -1,7 +1,8 @@
 <!--
   US-10: Settings, profile management and data portability.
   Household profiles can be edited or deleted here, and all the data can be exported
-  to a backup file and imported again.
+  to a backup file and imported again. When the device already has data, the backup can be
+  merged with it or replace it.
 -->
 <template>
   <DashboardLayout>
@@ -37,6 +38,21 @@
       @close="deleting = null"
       @confirm="deleteProfile"
     />
+    <ImportConflictDialog
+      v-if="pendingImport"
+      :backup="pendingImport.backup"
+      :file-name="pendingImport.fileName"
+      @close="pendingImport = null"
+      @merge="mergeImport"
+      @overwrite="overwriteImport"
+    />
+    <ImportSummaryDialog
+      v-if="merged"
+      :summary="merged.summary"
+      @close="merged = null"
+      @undo="undoMerge"
+      @done="finishMerge"
+    />
   </DashboardLayout>
 </template>
 
@@ -45,10 +61,19 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import DeleteProfileDialog from '@/components/settings/DeleteProfileDialog.vue'
+import ImportConflictDialog from '@/components/settings/ImportConflictDialog.vue'
+import ImportSummaryDialog from '@/components/settings/ImportSummaryDialog.vue'
 import ProfileEditorDialog from '@/components/settings/ProfileEditorDialog.vue'
 import SettingsProfilesCard from '@/components/settings/SettingsProfilesCard.vue'
 import YourDataCard from '@/components/settings/YourDataCard.vue'
-import { overwriteAppData, readAppData, resetAppData } from '@/services/appData'
+import {
+  hasStoredData,
+  mergeAppData,
+  overwriteAppData,
+  readAppData,
+  resetAppData,
+  writeAppData,
+} from '@/services/appData'
 import { downloadJson } from '@/services/download'
 import { useNoticeStore } from '@/stores/notice'
 import { useProfilesStore } from '@/stores/profiles'
@@ -60,6 +85,8 @@ const router = useRouter()
 const editing = ref(null) // profile open in the editor
 const deleting = ref(null) // profile waiting for the delete confirmation
 const importError = ref('')
+const pendingImport = ref(null) // { backup, fileName } waiting for Merge or Overwrite
+const merged = ref(null) // { previous, summary } after a merge, until Done or Undo
 
 function saveProfile(changes) {
   const profile = profiles.updateProfile(editing.value.id, changes)
@@ -107,13 +134,46 @@ async function importFile(file) {
     importError.value = error.message
     return
   }
-  finishImport(backup.data)
+  // With an empty pantry and Recipe Book there is nothing to lose, so it is imported at once.
+  if (hasStoredData()) pendingImport.value = { backup, fileName: file.name }
+  else {
+    overwriteAppData(backup.data)
+    showPantry('Backup imported')
+  }
 }
 
 // The imported data is shown in the pantry.
-function finishImport(data) {
-  overwriteAppData(data)
+function showPantry(message, options = {}) {
   router.push({ name: 'pantry' })
-  notice.show('Backup imported', { testId: 'settings-import' })
+  notice.show(message, { testId: 'settings-import', ...options })
+}
+
+function overwriteImport() {
+  const previous = overwriteAppData(pendingImport.value.backup.data)
+  pendingImport.value = null
+  showPantry('Backup imported. Your previous data was replaced.', {
+    action: 'Undo',
+    onAction: () => undoImport(previous),
+  })
+}
+
+function undoImport(previous) {
+  writeAppData(previous)
+  notice.show('Import undone', { testId: 'settings-import' })
+}
+
+function mergeImport() {
+  merged.value = mergeAppData(pendingImport.value.backup.data)
+  pendingImport.value = null
+}
+
+function undoMerge() {
+  undoImport(merged.value.previous)
+  merged.value = null
+}
+
+function finishMerge() {
+  merged.value = null
+  showPantry('Backup merged')
 }
 </script>

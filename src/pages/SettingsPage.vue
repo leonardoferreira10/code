@@ -71,13 +71,14 @@ import {
   mergeAppData,
   overwriteAppData,
   readAppData,
+  readBackupFile,
   resetAppData,
   writeAppData,
 } from '@/services/appData'
 import { downloadJson } from '@/services/download'
 import { useNoticeStore } from '@/stores/notice'
 import { useProfilesStore } from '@/stores/profiles'
-import { backupFileName, createBackup, parseBackup } from '@/utils/dataPortability'
+import { backupFileName, createBackup } from '@/utils/dataPortability'
 
 const profiles = useProfilesStore()
 const notice = useNoticeStore()
@@ -129,7 +130,7 @@ async function importFile(file) {
   importError.value = ''
   let backup
   try {
-    backup = parseBackup(await file.text())
+    backup = await readBackupFile(file)
   } catch (error) {
     importError.value = error.message
     return

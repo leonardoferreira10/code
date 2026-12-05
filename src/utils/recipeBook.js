@@ -54,12 +54,22 @@ export function recipeOrigin(recipe) {
 export const countLabel = (count, singular, plural = `${singular}s`) =>
   `${count} ${count === 1 ? singular : plural}`
 
-/** Returns an error message, or an empty string when the collection name is valid. */
-export function validateCollectionName(name, collections = []) {
+export const COLLECTION_NAME_MAX_LENGTH = 40
+
+/**
+ * Returns an error message, or an empty string when the collection name is valid.
+ * When renaming, ignoreId is the collection being renamed, so it may keep its own name
+ * or change only its capitalization.
+ */
+export function validateCollectionName(name, collections = [], ignoreId = null) {
   const trimmed = (name ?? '').trim()
   if (!trimmed) return 'Collection name is required.'
+  if (trimmed.length > COLLECTION_NAME_MAX_LENGTH) {
+    return `Collection name must have at most ${COLLECTION_NAME_MAX_LENGTH} characters.`
+  }
   const exists = collections.some(
-    (collection) => collection.name.toLowerCase() === trimmed.toLowerCase(),
+    (collection) =>
+      collection.id !== ignoreId && collection.name.toLowerCase() === trimmed.toLowerCase(),
   )
   return exists ? 'A collection with this name already exists.' : ''
 }
@@ -71,6 +81,16 @@ export function isValidCollection(collection) {
     typeof collection.name === 'string' &&
     Array.isArray(collection.recipeIds),
   )
+}
+
+// Confirmation shown after choosing the collections of a recipe ('' when nothing changed).
+export function collectionChangesMessage(recipeName, added, removed) {
+  const names = (collections) =>
+    collections.length === 1 ? collections[0].name : countLabel(collections.length, 'collection')
+  if (added.length && removed.length) return `${recipeName} collections updated.`
+  if (added.length) return `${recipeName} added to ${names(added)}.`
+  if (removed.length) return `${recipeName} removed from ${names(removed)}.`
+  return ''
 }
 
 // Saved recipes of a collection, in the order they were added.

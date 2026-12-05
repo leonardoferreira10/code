@@ -17,7 +17,7 @@
         type="text"
         autocomplete="off"
         autofocus
-        maxlength="40"
+        :maxlength="COLLECTION_NAME_MAX_LENGTH"
         :aria-invalid="Boolean(error)"
         aria-describedby="collection-name-hint"
         class="mt-1.5 h-12 w-full rounded-2xl bg-surface px-3.5 text-ink ring-1 outline-none placeholder:text-muted focus:ring-2 focus:ring-ink"
@@ -46,6 +46,7 @@ import { ref } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseDialog from '@/components/ui/BaseDialog.vue'
 import { useRecipeBookStore } from '@/stores/recipeBook'
+import { COLLECTION_NAME_MAX_LENGTH } from '@/utils/recipeBook'
 
 defineProps({
   hint: { type: String, default: 'You can add recipes to this collection later.' },

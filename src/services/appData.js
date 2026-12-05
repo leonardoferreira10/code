@@ -3,11 +3,16 @@
 //   recipeBook: { recipes, collections }, shoppingList: { items } }
 
 import { clearAllState } from '@/services/storage'
-import { mergeAppData as mergeData } from '@/utils/dataPortability'
+import { mergeAppData as mergeData, parseBackup } from '@/utils/dataPortability'
 import { usePantryStore } from '@/stores/pantry'
 import { useProfilesStore } from '@/stores/profiles'
 import { useRecipeBookStore } from '@/stores/recipeBook'
 import { useShoppingListStore } from '@/stores/shoppingList'
+
+// Reads a backup file chosen by the user. Throws an Error with a message for the user.
+export async function readBackupFile(file) {
+  return parseBackup(await file.text())
+}
 
 export function emptyAppData() {
   return {

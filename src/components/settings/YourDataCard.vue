@@ -36,16 +36,10 @@
     >
       {{ importError }}
     </p>
-    <!-- "Import Data" opens the file picker of this hidden field (tests send the file to it directly). -->
-    <input
+    <BackupFileInput
       ref="fileInput"
-      type="file"
-      accept="application/json,.json"
-      tabindex="-1"
-      aria-hidden="true"
-      class="sr-only"
       data-testid="settings-backup-file-input"
-      @change="chooseFile"
+      @select="$emit('import', $event)"
     />
   </section>
 </template>
@@ -53,6 +47,7 @@
 <script setup>
 import { ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import BackupFileInput from '@/components/ui/BackupFileInput.vue'
 
 defineProps({
   importError: { type: String, default: '' },
@@ -73,14 +68,7 @@ const ACTIONS = [
     hint: 'Restore from a backup file',
     icon: 'upload',
     testId: 'import-data-button',
-    run: () => fileInput.value.click(),
+    run: () => fileInput.value.open(),
   },
 ]
-
-function chooseFile(event) {
-  const [file] = event.target.files
-  // Cleared so that choosing the same file again also triggers "change".
-  event.target.value = ''
-  if (file) emit('import', file)
-}
 </script>

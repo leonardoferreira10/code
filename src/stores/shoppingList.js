@@ -83,6 +83,12 @@ export const useShoppingListStore = defineStore('shoppingList', () => {
     persist()
   }
 
+  // US-10: replaces the whole list (import or reset).
+  function replaceAll(data) {
+    items.value = [...data.items]
+    persist()
+  }
+
   return {
     items,
     checkedItems,
@@ -92,5 +98,6 @@ export const useShoppingListStore = defineStore('shoppingList', () => {
     markScanned,
     undoScan,
     moveToPantry,
+    replaceAll,
   }
 })

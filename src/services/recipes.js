@@ -34,6 +34,7 @@ function toRecipe(meal) {
     area: meal.strArea && meal.strArea !== 'Unknown' ? meal.strArea : '',
     image: meal.strMealThumb ?? '',
     ingredients,
+    instructions: (meal.strInstructions ?? '').trim(), // US-32: split into steps by Cook Mode
   }
 }
 

@@ -22,6 +22,7 @@ export function toSavedRecipe(recipe) {
       name,
       measure: measure ?? '',
     })),
+    instructions: recipe.instructions ?? '', // US-32: a saved recipe can be cooked offline
   }
   if (Array.isArray(recipe.steps)) {
     for (const field of AI_RECIPE_FIELDS) saved[field] = recipe[field]

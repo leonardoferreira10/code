@@ -1,4 +1,7 @@
-<!-- Setup flow (steps 1.2 - 1.4): creates a household profile. -->
+<!--
+  Setup flow (steps 1.2 - 1.4): creates a household profile.
+  US-10: while there are no profiles, the first step can also restore a backup file instead.
+-->
 <template>
   <OnboardingCard>
     <StepProgress :current="step" :total="TOTAL_STEPS" />
@@ -8,6 +11,11 @@
       v-model:name="draft.name"
       v-model:servings="draft.servings"
       :error="nameError"
+    />
+    <RestoreBackupCard
+      v-if="step === 1 && !store.hasProfiles"
+      :error="importError"
+      @select="restoreBackup"
     />
     <DietaryLifestyleStep v-else-if="step === 2" v-model:lifestyles="draft.lifestyles" />
     <AllergiesStep
@@ -44,8 +52,11 @@ import AllergiesStep from '@/components/onboarding/AllergiesStep.vue'
 import DietaryLifestyleStep from '@/components/onboarding/DietaryLifestyleStep.vue'
 import OnboardingCard from '@/components/onboarding/OnboardingCard.vue'
 import ProfileBasicsStep from '@/components/onboarding/ProfileBasicsStep.vue'
+import RestoreBackupCard from '@/components/onboarding/RestoreBackupCard.vue'
 import StepProgress from '@/components/onboarding/StepProgress.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import { overwriteAppData, readBackupFile } from '@/services/appData'
+import { useNoticeStore } from '@/stores/notice'
 import { useProfilesStore } from '@/stores/profiles'
 import { createEmptyProfileDraft, validateProfileName } from '@/utils/profile'
 
@@ -58,6 +69,7 @@ const route = useRoute()
 const step = ref(1)
 const draft = reactive(createEmptyProfileDraft())
 const nameError = ref('')
+const importError = ref('')
 
 // Clear the error as soon as the user edits the name.
 watch(
@@ -89,5 +101,19 @@ function finish() {
   const profile = store.addProfile(draft)
   store.setActiveProfile(profile.id)
   router.push({ name: 'pantry' })
+}
+
+// Restores everything in the backup; its active profile is used and the pantry is opened.
+async function restoreBackup(file) {
+  importError.value = ''
+  try {
+    const backup = await readBackupFile(file)
+    overwriteAppData(backup.data)
+  } catch (error) {
+    importError.value = error.message
+    return
+  }
+  router.push({ name: 'pantry' })
+  useNoticeStore().show('Backup imported', { testId: 'onboarding-import' })
 }
 </script>

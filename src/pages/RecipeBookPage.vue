@@ -188,8 +188,7 @@
       v-if="adding"
       :recipe="adding"
       @close="adding = null"
-      @added="onAdded"
-      @create="createFromPicker"
+      @saved="onCollectionsSaved"
     />
     <ManageCollectionDialog
       v-if="managing && activeCollection"
@@ -198,7 +197,11 @@
       @renamed="onCollectionRenamed"
       @deleted="onCollectionDeleted"
     />
-    <CreateCollectionDialog v-if="creating" @close="creating = false" @created="openCollection" />
+    <CreateCollectionDialog
+      v-if="creating"
+      @close="creating = false"
+      @created="onCollectionCreated"
+    />
     <RecipeDetailPanel
       v-if="selected"
       :match="selected"
@@ -227,12 +230,19 @@ import RecipeDetailPanel from '@/components/recipes/RecipeDetailPanel.vue'
 import AddMissingSheet from '@/components/recipes/AddMissingSheet.vue'
 import { useAddMissing } from '@/composables/useAddMissing'
 import { usePantryStore } from '@/stores/pantry'
+import { useNoticeStore } from '@/stores/notice'
 import { useRecipeBookStore } from '@/stores/recipeBook'
-import { countLabel, filterRecipesByName, recipesInCollection } from '@/utils/recipeBook'
+import {
+  collectionChangesMessage,
+  countLabel,
+  filterRecipesByName,
+  recipesInCollection,
+} from '@/utils/recipeBook'
 import { matchRecipe } from '@/utils/recipes'
 
 const book = useRecipeBookStore()
 const pantry = usePantryStore()
+const notice = useNoticeStore()
 const { picking, toast: listToast, addMissing, closePicker, addSelected, undoAdd } = useAddMissing()
 
 const query = ref('')
@@ -266,18 +276,18 @@ function showSection(collectionId) {
   statusMessage.value = ''
 }
 
-// A new collection is opened right away, as shown in the mockup.
-function openCollection(collection) {
+const showToast = (message) => notice.show(message, { testId: 'recipe-book-toast' })
+
+// The new collection is still empty, so the Book stays where it was and confirms it with a toast.
+function onCollectionCreated(collection) {
   creating.value = false
-  showSection(collection.id)
+  showToast(`Collection ${collection.name} created.`)
 }
 
-// After adding, the collection is shown with the recipe inside it.
-function onAdded(collection) {
-  const recipeName = adding.value.name
-  adding.value = null
-  showSection(collection.id)
-  statusMessage.value = `${recipeName} added to ${collection.name}.`
+// Shown once Done confirms the collections chosen for the recipe.
+function onCollectionsSaved({ added, removed }) {
+  const message = collectionChangesMessage(adding.value.name, added, removed)
+  if (message) showToast(message)
 }
 
 function removeFromCollection(recipe) {
@@ -297,11 +307,6 @@ function onCollectionDeleted(collection) {
   managing.value = false
   showSection(null)
   statusMessage.value = `${collection.name} deleted. Its recipes are still saved.`
-}
-
-function createFromPicker() {
-  adding.value = null
-  creating.value = true
 }
 
 // The details show the saved recipe compared with the pantry as it is now.

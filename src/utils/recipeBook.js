@@ -83,6 +83,16 @@ export function isValidCollection(collection) {
   )
 }
 
+// Confirmation shown after choosing the collections of a recipe ('' when nothing changed).
+export function collectionChangesMessage(recipeName, added, removed) {
+  const names = (collections) =>
+    collections.length === 1 ? collections[0].name : countLabel(collections.length, 'collection')
+  if (added.length && removed.length) return `${recipeName} collections updated.`
+  if (added.length) return `${recipeName} added to ${names(added)}.`
+  if (removed.length) return `${recipeName} removed from ${names(removed)}.`
+  return ''
+}
+
 // Saved recipes of a collection, in the order they were added.
 export function recipesInCollection(collection, recipes) {
   return collection.recipeIds

@@ -83,12 +83,25 @@
         >
           ← All saved recipes
         </button>
-        <h2 id="book-collection-title" class="mt-4 text-xl font-semibold tracking-tight">
-          {{ activeCollection.name }}
-        </h2>
-        <p class="text-xs text-muted">
-          {{ countLabel(activeCollection.recipeIds.length, 'recipe') }} in this collection
-        </p>
+        <div class="mt-4 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h2 id="book-collection-title" class="text-xl font-semibold tracking-tight break-words">
+              {{ activeCollection.name }}
+            </h2>
+            <p class="text-xs text-muted">
+              {{ countLabel(activeCollection.recipeIds.length, 'recipe') }} in this collection
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="recipe-book-manage-collection-button"
+            class="pressable card flex shrink-0 items-center gap-1.5 rounded-full bg-surface px-3.5 py-2 text-xs font-medium text-ink"
+            @click="managing = true"
+          >
+            <AppIcon name="gear" class="h-4 w-4" />
+            Manage
+          </button>
+        </div>
         <EmptyState
           v-if="!collectionRecipes.length"
           title="This collection is empty"
@@ -178,6 +191,13 @@
       @added="onAdded"
       @create="createFromPicker"
     />
+    <ManageCollectionDialog
+      v-if="managing && activeCollection"
+      :collection="activeCollection"
+      @close="managing = false"
+      @renamed="onCollectionRenamed"
+      @deleted="onCollectionDeleted"
+    />
     <CreateCollectionDialog v-if="creating" @close="creating = false" @created="openCollection" />
     <RecipeDetailPanel
       v-if="selected"
@@ -202,6 +222,7 @@ import AddToCollectionDialog from '@/components/recipeBook/AddToCollectionDialog
 import BookRecipeCard from '@/components/recipeBook/BookRecipeCard.vue'
 import CreateCollectionDialog from '@/components/recipeBook/CreateCollectionDialog.vue'
 import EmptyState from '@/components/recipeBook/EmptyState.vue'
+import ManageCollectionDialog from '@/components/recipeBook/ManageCollectionDialog.vue'
 import RecipeDetailPanel from '@/components/recipes/RecipeDetailPanel.vue'
 import AddMissingSheet from '@/components/recipes/AddMissingSheet.vue'
 import { useAddMissing } from '@/composables/useAddMissing'
@@ -217,6 +238,7 @@ const { picking, toast: listToast, addMissing, closePicker, addSelected, undoAdd
 const query = ref('')
 const selected = ref(null)
 const creating = ref(false)
+const managing = ref(false) // the open collection is being renamed or deleted
 const activeCollectionId = ref(null)
 const adding = ref(null) // saved recipe being added to a collection
 const statusMessage = ref('')
@@ -262,6 +284,19 @@ function removeFromCollection(recipe) {
   const collection = activeCollection.value
   book.removeFromCollection(collection.id, recipe.id)
   statusMessage.value = `${recipe.name} removed from ${collection.name}.`
+}
+
+// The renamed collection stays open, with its new name in the chip and the title.
+function onCollectionRenamed(collection) {
+  managing.value = false
+  statusMessage.value = `Collection renamed to ${collection.name}.`
+}
+
+// After deleting, the Book goes back to All saved recipes, where its recipes still are.
+function onCollectionDeleted(collection) {
+  managing.value = false
+  showSection(null)
+  statusMessage.value = `${collection.name} deleted. Its recipes are still saved.`
 }
 
 function createFromPicker() {

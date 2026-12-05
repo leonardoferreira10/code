@@ -60,6 +60,24 @@ export const useRecipeBookStore = defineStore('recipeBook', () => {
     return collection
   }
 
+  // Same name rules as creating; the collection may keep its own name (or change its case).
+  function renameCollection(collectionId, value) {
+    const collection = findCollection(collectionId)
+    const error = validateCollectionName(value, collections.value, collectionId)
+    if (error) throw new Error(error)
+    collection.name = value.trim()
+    persist()
+    return collection
+  }
+
+  // Only the collection is deleted: its recipes stay saved and in any other collection.
+  function deleteCollection(collectionId) {
+    const collection = findCollection(collectionId)
+    collections.value = collections.value.filter((entry) => entry.id !== collectionId)
+    persist()
+    return collection
+  }
+
   // A recipe can belong to several collections, but only once to each of them.
   function addToCollection(collectionId, recipeId) {
     const collection = findCollection(collectionId)
@@ -84,6 +102,8 @@ export const useRecipeBookStore = defineStore('recipeBook', () => {
     saveRecipe,
     removeRecipe,
     createCollection,
+    renameCollection,
+    deleteCollection,
     addToCollection,
     removeFromCollection,
   }

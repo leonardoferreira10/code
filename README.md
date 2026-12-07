@@ -152,29 +152,28 @@ servings and steps, so it is available offline. **Regenerate** asks for another 
 the same selection; if the request fails the
 selection is kept and **Try again** repeats it.
 
-The recipe comes from a GenAI model reached through [OpenRouter](https://openrouter.ai/docs)
-(OpenAI-compatible Chat Completions API). Create a free key at https://openrouter.ai/keys
-(no credit card needed for the `:free` models) and put it in `.env.local` (ignored by Git),
-then restart `npm run dev`:
+The Sous-Chef uses Gemini 3.6 Flash with minimal thinking through the Gemini Developer API.
+If the main model takes more than 25 seconds or returns a 503 or 504, the server tries
+Gemini 3.1 Flash-Lite once with a separate 20-second deadline.
+Create an API key in [Google AI Studio](https://aistudio.google.com/apikey) for a project on
+the [Free Tier](https://aistudio.google.com/docs/pricing#gemini-3.6-flash) with billing disabled.
+Copy `.env.example` to `.env` (ignored by Git), paste the key and restart `npm run dev`.
 
 ```sh
-VITE_GENAI_API_KEY=your-key
-VITE_GENAI_BASE_URL=https://openrouter.ai/api/v1
-VITE_GENAI_MODEL=openrouter/free
+GEMINI_API_KEY=your-key
 ```
 
-`openrouter/free` lets OpenRouter pick one of the free models that is available at the time,
-which avoids most "too many requests" (429) errors of a single free model. Free models have
-rate limits (about 20 requests per minute and 50 per day on a free account). A specific
-`:free` model from https://openrouter.ai/models can also be set in `VITE_GENAI_MODEL`; if
-the variable is missing, `google/gemma-4-31b-it:free` is used.
-Another OpenAI-compatible provider can be used by changing `VITE_GENAI_BASE_URL`. When a
-request fails, the reason returned by the API is logged in the browser console.
+The browser calls `/api/sous-chef`. Vite serves it during development and preview. On Vercel,
+add `GEMINI_API_KEY` as a server environment variable and deploy with the function in `api/`.
+Keep the variable under that name so the key stays on the server. The request to Google
+includes the ingredients, servings, dietary restrictions and optional note.
 
-Without a key, a built-in generator (`src/utils/localChef.js`) creates the recipe from the
-same request, without internet. Its result is always the same for the same selection, which
-also keeps the Katalon tests repeatable. The key is used by the browser, so only use a
-personal development key.
+Generating recipes requires an internet connection. The free tier has
+[usage limits](https://aistudio.google.com/docs/rate-limits) per project.
+If the key is missing, the quota is reached or the API is unavailable, the Sous-Chef shows
+the error, keeps the selection and offers **Try again**. The browser checks the recipe
+structure and profile restrictions before displaying it. Tests should assert those properties
+because the generated text can vary.
 
 ## Recommended IDE Setup
 

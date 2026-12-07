@@ -87,9 +87,6 @@
 
     <p class="mt-4 rounded-[18px] bg-tile p-3.5 text-xs text-muted">
       ⓘ AI-generated content. Check ingredients against allergies before cooking.
-      <template v-if="recipe.source === 'local'">
-        Created by the built-in chef (no GenAI API key configured).
-      </template>
     </p>
   </article>
 </template>

@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/sous-chef.js": { "maxDuration": 60 }
+  },
   "rewrites": [
     { "source": "/pantry", "destination": "/index.html" },
     { "source": "/onboarding", "destination": "/index.html" }

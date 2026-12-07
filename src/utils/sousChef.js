@@ -1,4 +1,4 @@
-// US-28 (GenAI Sous-Chef): pure helpers to build the request and read the generated recipe
+// US-28 (GenAI Sous-Chef): pure helpers to prepare ingredients and read the generated recipe
 // (no Vue, no network).
 
 import { DIETARY_LIFESTYLES, FOOD_ALLERGENS } from '@/constants/profileOptions'
@@ -51,8 +51,7 @@ export function constraintBadges(profile) {
 }
 
 /**
- * Data sent to the GenAI API: the selected pantry items (with what is available), the extra
- * scraps typed by the user, the serving size, an optional note and the active profile.
+ * The selected pantry items, extra scraps, servings, note and profile for the current recipe.
  * Leftovers that break the profile are left out and listed in `removed` with the reason.
  */
 export function buildRequest({
@@ -90,53 +89,6 @@ export function buildRequest({
 }
 
 export const ingredientNames = (request) => request.ingredients.map(({ name }) => name)
-
-function describeIngredient({ name, quantity, unit }) {
-  return quantity ? `- ${name} (${quantity} ${unit} in the pantry)` : `- ${name} (leftover scrap)`
-}
-
-function describeConstraints(profile) {
-  const { lifestyles, allergies, excluded } = profileConstraints(profile)
-  return [
-    `Dietary constraints of the "${profile.name}" profile (never break them, not even in staples):`,
-    `- Lifestyle: ${lifestyles.join(', ') || 'no restriction'}`,
-    `- Allergies: ${allergies.join(', ') || 'none'}`,
-    `- Never use: ${excluded.join(', ') || 'nothing else'}`,
-  ]
-}
-
-export function buildPrompt(request) {
-  return [
-    "You are the SmartPantry sous-chef. Create ONE original recipe that uses up the user's leftovers.",
-    'Leftovers to use (use all of them, without exceeding the available quantities):',
-    ...request.ingredients.map(describeIngredient),
-    `Servings: ${request.servings}. Scale every quantity to this number of servings.`,
-    ...describeConstraints(request.profile),
-    request.note ? `Note from the cook: ${request.note}` : '',
-    'You may add common staples (oil, salt, pepper, spices, water, stock) when needed.',
-    'Answer only with JSON in this shape, quantities with metric units:',
-    '{"title": string, "description": string, "prepMinutes": number, "cookMinutes": number,',
-    ' "ingredients": [{"name": string, "quantity": string}],',
-    ' "steps": [{"text": string, "minutes": number}]}',
-  ]
-    .filter(Boolean)
-    .join('\n')
-}
-
-/**
- * Reads the JSON object in the model's answer, which may come inside a ```json block or
- * with some text around it. Returns null when there is no valid object.
- */
-export function extractJson(answer) {
-  const start = answer.indexOf('{')
-  const end = answer.lastIndexOf('}')
-  if (start === -1 || end < start) return null
-  try {
-    return JSON.parse(answer.slice(start, end + 1))
-  } catch {
-    return null
-  }
-}
 
 // True when the recipe ingredient is one of the leftovers ("Onion" matches "½ onion").
 export function isLeftover(name, leftoverNames) {

@@ -95,40 +95,63 @@
           />
         </article>
 
-        <!-- Only the ingredients used in the current step are highlighted. -->
-        <section
-          v-if="ingredients.length"
-          aria-labelledby="cook-mode-ingredients-title"
-          class="mt-6"
-        >
-          <div class="flex items-center justify-between px-1">
-            <h3 id="cook-mode-ingredients-title" class="text-sm font-semibold">Ingredients</h3>
-            <span class="text-xs text-muted">{{ usedCount }} used in this step</span>
+        <section aria-labelledby="cook-mode-ingredients-title" class="mt-6">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <h3 id="cook-mode-ingredients-title" class="text-sm font-semibold">For this step</h3>
+            <span class="text-xs text-ink-soft">
+              {{ currentIngredients.length }}
+              {{ currentIngredients.length === 1 ? 'ingredient' : 'ingredients' }}
+            </span>
           </div>
-          <ul data-testid="cook-mode-step-ingredients-list" class="mt-2.5 grid gap-2">
+          <ul
+            v-if="currentIngredients.length"
+            data-testid="cook-mode-step-ingredients-list"
+            class="mt-2.5 grid gap-2"
+          >
             <li
-              v-for="ingredient in ingredients"
-              :key="ingredient.name"
+              v-for="(ingredient, position) in currentIngredients"
+              :key="position"
               data-testid="cook-mode-step-ingredient-item"
               :data-ingredient-name="ingredient.name"
-              :data-highlighted="ingredient.inStep"
-              class="flex items-center gap-3 rounded-[20px] p-2 pr-3.5 text-sm"
-              :class="
-                ingredient.inStep
-                  ? 'bg-lime font-medium text-lime-ink'
-                  : 'card bg-surface text-muted'
-              "
+              data-highlighted="true"
+              class="flex items-center gap-3 rounded-[20px] bg-lime p-2 pr-3.5 text-base font-semibold text-lime-ink"
             >
               <FoodIcon :name="ingredient.name" size="sm" rounded="rounded-[14px]" />
-              <span class="min-w-0 flex-1">{{ ingredient.name }}</span>
-              <span
-                v-if="ingredient.inStep"
-                class="rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-semibold"
-                >This step</span
-              >
-              <span class="text-xs">{{ ingredient.measure }}</span>
+              <span class="min-w-0 flex-1 wrap-anywhere">{{ ingredient.name }}</span>
+              <span class="max-w-[45%] text-right wrap-anywhere">{{ ingredient.measure }}</span>
             </li>
           </ul>
+          <p v-else class="mt-2.5 px-1 text-sm text-ink-soft">No ingredients in this step.</p>
+
+          <template v-if="ingredients.length">
+            <button
+              type="button"
+              data-testid="cook-mode-all-ingredients-toggle"
+              :aria-expanded="showAllIngredients"
+              aria-controls="cook-mode-all-ingredients"
+              class="card pressable mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-full bg-surface px-4 py-2 text-left text-sm text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              @click="showAllIngredients = !showAllIngredients"
+            >
+              All ingredients ({{ ingredients.length }})
+              <AppIcon name="down" class="h-4 w-4" :class="{ 'rotate-180': showAllIngredients }" />
+            </button>
+            <ul
+              v-show="showAllIngredients"
+              id="cook-mode-all-ingredients"
+              class="mt-1 grid gap-0.5"
+            >
+              <li
+                v-for="(ingredient, position) in ingredients"
+                :key="position"
+                class="flex items-center gap-3 p-2 text-sm"
+                :class="ingredient.inStep ? 'font-bold text-ink' : 'text-ink-soft'"
+              >
+                <FoodIcon :name="ingredient.name" size="sm" rounded="rounded-[14px]" />
+                <span class="min-w-0 flex-1 wrap-anywhere">{{ ingredient.name }}</span>
+                <span class="max-w-[45%] text-right wrap-anywhere">{{ ingredient.measure }}</span>
+              </li>
+            </ul>
+          </template>
         </section>
       </div>
 
@@ -271,7 +294,10 @@ const {
 } = useMealCompletion(toRef(props, 'recipe'))
 
 const ingredients = computed(() => stepIngredients(props.recipe.ingredients, current.value))
-const usedCount = computed(() => ingredients.value.filter((ingredient) => ingredient.inStep).length)
+const currentIngredients = computed(() =>
+  ingredients.value.filter((ingredient) => ingredient.inStep),
+)
+const showAllIngredients = ref(false)
 
 // Timer of the current step: its minutes come from the text ("for 6 minutes" gives 6).
 const minutes = computed(() => stepMinutes(current.value))

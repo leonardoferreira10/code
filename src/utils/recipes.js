@@ -51,17 +51,6 @@ export function matchRecipe(recipe, pantryItems, expiringNames = []) {
   }
 }
 
-// Expiring ingredients first, then the best pantry match.
-export function rankMatches(matches) {
-  return [...matches].sort(
-    (a, b) =>
-      Number(b.usesExpiring.length > 0) - Number(a.usesExpiring.length > 0) ||
-      b.overlap - a.overlap ||
-      b.available.length - a.available.length ||
-      a.recipe.name.localeCompare(b.recipe.name),
-  )
-}
-
 // ---------- dietary rules ----------
 // Ingredient names are matched word by word, so "butter" does not match "butternut squash".
 const GROUPS = {

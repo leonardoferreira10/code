@@ -22,6 +22,7 @@
           <input
             id="recipes-query"
             v-model="query"
+            data-testid="recipes-search-input"
             type="search"
             autocomplete="off"
             placeholder="Search by recipe or ingredient..."

@@ -1,7 +1,7 @@
 <!--
-  US-19: recipe discovery. Every TheMealDB recipe is listed and matched against the pantry:
-  recipes with expiring items first, then the best pantry match, then the rest, 12 per page.
-  Nothing is filtered by the profile here: only the Sous-Chef takes the profile into account.
+  US-19: recipe discovery. Only the TheMealDB recipes that fit the active profile (lifestyles,
+  allergies and excluded ingredients) are listed, sorted by name, 12 per page. The pantry does not
+  change which recipes are shown or their order: each card only shows how it matches the pantry.
 -->
 <template>
   <DashboardLayout>
@@ -38,40 +38,9 @@
           </BaseButton>
         </div>
         <p class="mt-2.5 px-1 text-xs text-muted">
-          Expiring ingredients first, then best pantry match
+          Only recipes that fit your profile, sorted by name
         </p>
       </form>
-
-      <section
-        class="card mt-5 rounded-[26px] bg-surface p-4"
-        aria-labelledby="recipes-pantry-title"
-      >
-        <h2 id="recipes-pantry-title" class="text-sm font-semibold">
-          Available in your pantry
-          <span class="font-normal text-muted">({{ pantry.items.length }})</span>
-        </h2>
-        <p v-if="!pantry.items.length" class="mt-1 text-xs text-muted">
-          Your pantry is empty. Add items to find recipes that use them.
-        </p>
-        <ul v-else class="mt-3 flex flex-wrap gap-1.5">
-          <li
-            v-for="item in pantry.items"
-            :key="item.id"
-            class="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs"
-            :class="
-              isExpiring(item)
-                ? 'bg-status-soon-tint font-semibold text-status-soon-ink'
-                : 'bg-tile'
-            "
-          >
-            {{ item.name }}
-            <span class="font-normal opacity-60">{{ quantityLabel(item) }}</span>
-            <span v-if="isExpiring(item)" class="font-normal opacity-75">
-              · expires {{ expirationLabel(item.expirationDate, today).toLowerCase() }}</span
-            >
-          </li>
-        </ul>
-      </section>
 
       <p role="status" class="sr-only">{{ announcement }}</p>
 
@@ -86,11 +55,7 @@
         </span>
         <p class="mt-4 font-semibold">Find meals with what you have</p>
         <p class="mt-1 text-xs text-muted">
-          {{
-            pantry.items.length
-              ? `Tap Search Recipes to match recipes to the ${pantry.items.length} ingredients in your pantry.`
-              : 'Tap Search Recipes to browse recipes. Add items to your pantry to see what you can make.'
-          }}
+          Tap Search Recipes to see the recipes that fit your profile.
         </p>
       </section>
       <p v-else-if="status === 'loading'" class="mt-6 text-sm text-muted">Searching recipes…</p>
@@ -110,7 +75,11 @@
           <span class="font-normal text-muted">({{ visibleMatches.length }})</span>
         </h2>
         <p class="text-xs text-muted">{{ resultsNote }}</p>
-        <p v-if="!visibleMatches.length" class="mt-4 text-sm text-muted">
+        <p
+          v-if="!visibleMatches.length"
+          class="mt-4 text-sm text-muted"
+          data-testid="recipes-empty-state"
+        >
           {{ query.trim() ? `No recipes match "${query.trim()}".` : 'No recipes found.' }}
         </p>
         <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -202,14 +171,16 @@ import RecipesTabs from '@/components/recipes/RecipesTabs.vue'
 import RecipeDetailPanel from '@/components/recipes/RecipeDetailPanel.vue'
 import AddMissingSheet from '@/components/recipes/AddMissingSheet.vue'
 import { usePantryStore } from '@/stores/pantry'
+import { useProfilesStore } from '@/stores/profiles'
 import { useAddMissing } from '@/composables/useAddMissing'
 import { loadCatalogue } from '@/services/recipes'
-import { daysUntilExpiration, expirationLabel, UNIT_LABELS } from '@/utils/pantry'
-import { matchRecipe, normalizeIngredient, rankMatches } from '@/utils/recipes'
+import { daysUntilExpiration } from '@/utils/pantry'
+import { matchRecipe, normalizeIngredient, violatesProfile } from '@/utils/recipes'
 
 const PAGE_SIZE = 12
 
 const pantry = usePantryStore()
+const profiles = useProfilesStore()
 const { picking, toast: listToast, addMissing, closePicker, addSelected, undoAdd } = useAddMissing()
 
 const today = new Date()
@@ -227,12 +198,16 @@ const isExpiring = (item) => {
   const days = daysUntilExpiration(item.expirationDate, today)
   return days >= 0 && days <= 1
 }
-const quantityLabel = (item) => `${item.quantity} ${UNIT_LABELS[item.unit] ?? item.unit}`
+
+// Recipes that break the active profile's lifestyles, allergies or excluded ingredients are hidden.
+const profileMatches = computed(() =>
+  matches.value.filter((match) => !violatesProfile(match.recipe, profiles.activeProfile)),
+)
 
 const visibleMatches = computed(() => {
   const text = normalizeIngredient(query.value)
-  if (!text) return matches.value
-  return matches.value.filter(
+  if (!text) return profileMatches.value
+  return profileMatches.value.filter(
     (match) =>
       normalizeIngredient(match.recipe.name).includes(text) ||
       match.recipe.ingredients.some((ingredient) =>
@@ -241,15 +216,9 @@ const visibleMatches = computed(() => {
   )
 })
 
-const usingPantryCount = computed(
-  () => visibleMatches.value.filter((match) => match.available.length).length,
-)
 const resultsNote = computed(() => {
-  if (!pantry.items.length) return 'Add items to your pantry to see which recipes you can make.'
-  const count = usingPantryCount.value
-  return count === 1
-    ? '1 recipe uses ingredients from your pantry and is shown first.'
-    : `${count} recipes use ingredients from your pantry and are shown first.`
+  const count = profileMatches.value.length
+  return count === 1 ? '1 recipe fits your profile.' : `${count} recipes fit your profile.`
 })
 
 // ---------- pagination ----------
@@ -283,8 +252,9 @@ function goToPage(number) {
   })
 }
 
-// Typing in the search box filters the results, so the list starts again on the first page.
-watch(query, () => {
+// Typing in the search box or switching profile changes the results, so the list starts again
+// on the first page.
+watch([query, () => profiles.activeProfileId], () => {
   page.value = 1
 })
 
@@ -298,13 +268,13 @@ async function search() {
   try {
     const recipes = await loadCatalogue()
     if (id !== searchId) return
-    // Every recipe is shown; the ranking puts the ones that use the pantry first.
-    matches.value = rankMatches(
-      recipes.map((recipe) => matchRecipe(recipe, pantry.items, expiringNames)),
-    )
+    // The pantry match is only shown on each card; the order is always by name.
+    matches.value = recipes
+      .map((recipe) => matchRecipe(recipe, pantry.items, expiringNames))
+      .sort((a, b) => a.recipe.name.localeCompare(b.recipe.name))
     page.value = 1
     status.value = 'done'
-    announcement.value = `${matches.value.length} recipes found, ${usingPantryCount.value} with ingredients from your pantry.`
+    announcement.value = resultsNote.value
   } catch (err) {
     if (id !== searchId) return
     error.value = err.message

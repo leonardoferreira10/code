@@ -1,6 +1,7 @@
 <!--
-  US-40: end of Cook Mode. Shows how the pantry changed (with Undo) and the ingredients that
-  were not in the pantry, each with its own cart button to add it to the shopping list.
+  US-40: end of Cook Mode. Shows how the pantry changed, with the recipe measure next to what was
+  taken (≈ when estimated from a typical weight), Undo and Adjust, and the ingredients that were
+  not in the pantry, each with its own cart button to add it to the shopping list.
 -->
 <template>
   <div class="grid gap-3 text-left">
@@ -18,20 +19,53 @@
             {{ undone ? 'Nothing was taken from your pantry.' : 'Taken from your pantry.' }}
           </p>
         </div>
-        <button
-          v-if="rows.length && !undone"
-          type="button"
-          data-testid="meal-completion-undo-button"
-          class="pressable shrink-0 rounded-full bg-tile px-3.5 py-1.5 text-xs font-medium hover:bg-hairline"
-          @click="$emit('undo')"
-        >
-          Undo
-        </button>
+        <div v-if="rows.length && !undone" class="flex shrink-0 gap-1.5">
+          <button
+            type="button"
+            data-testid="meal-completion-undo-button"
+            class="pressable rounded-full bg-tile px-3.5 py-1.5 text-xs font-medium hover:bg-hairline"
+            @click="$emit('undo')"
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            data-testid="meal-completion-adjust-button"
+            class="pressable rounded-full bg-tile px-3.5 py-1.5 text-xs font-medium hover:bg-hairline"
+            @click="adjusting = true"
+          >
+            Adjust
+          </button>
+        </div>
       </div>
       <p v-if="!rows.length" class="mt-3 px-1 text-xs text-muted">
         None of the ingredients were in your pantry.
       </p>
-      <ul v-else-if="!undone" class="mt-3 grid gap-2">
+      <p
+        v-if="hasEstimates && !undone"
+        data-testid="meal-completion-estimate-note"
+        class="mt-3 flex items-start gap-2.5 rounded-[18px] bg-lime/40 px-3 py-2.5 text-xs leading-snug text-lime-ink"
+      >
+        <span
+          class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-lime text-[13px] font-semibold"
+          aria-hidden="true"
+          >≈</span
+        >
+        <span
+          >Cups and spoons weigh differently for each food, so ≈ amounts use typical weights from
+          FAO/INFOODS. Used another amount? Tap <b class="font-semibold">Adjust</b>.
+          <a
+            :href="FAO_DENSITY_SOURCE"
+            target="_blank"
+            rel="noopener"
+            data-testid="meal-completion-estimates-source-link"
+            aria-label="Learn more about the typical weights (FAO/INFOODS, opens in a new tab)"
+            class="font-semibold whitespace-nowrap underline underline-offset-2"
+            >Learn more ↗</a
+          ></span
+        >
+      </p>
+      <ul v-if="rows.length && !undone" class="mt-3 grid gap-2">
         <li
           v-for="row in rows"
           :key="row.key"
@@ -47,7 +81,14 @@
               class="block truncate font-medium"
               >{{ row.name }}</span
             >
-            <span class="block truncate text-xs text-muted">{{ row.used }}</span>
+            <span
+              data-testid="meal-completion-consumed-measure"
+              class="block truncate text-xs text-muted"
+              >{{ row.used }}</span
+            >
+            <span v-if="row.how" class="block truncate text-[11px] text-muted/80">{{
+              row.how
+            }}</span>
           </span>
           <span
             v-if="row.status === 'removed'"
@@ -132,13 +173,22 @@
         </li>
       </ul>
     </section>
+
+    <AdjustAmountsDialog
+      v-if="adjusting"
+      :summary="summary"
+      @close="adjusting = false"
+      @confirm="confirmAmounts"
+    />
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import AdjustAmountsDialog from '@/components/cookMode/AdjustAmountsDialog.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import FoodIcon from '@/components/ui/FoodIcon.vue'
+import { FAO_DENSITY_SOURCE } from '@/constants/typicalDensities'
 import { formatQuantity } from '@/utils/mealCompletion'
 
 const props = defineProps({
@@ -149,7 +199,14 @@ const props = defineProps({
   // Names of the missing ingredients that are already on the shopping list.
   addedNames: { type: Array, default: () => [] },
 })
-defineEmits(['undo', 'add', 'add-all', 'remove'])
+const emit = defineEmits(['undo', 'adjust', 'add', 'add-all', 'remove'])
+
+// "Adjust amounts" is open; confirming sends the new amounts up to update the pantry again.
+const adjusting = ref(false)
+function confirmAmounts(rows) {
+  adjusting.value = false
+  emit('adjust', rows)
+}
 
 const STATUS_STYLES = {
   depleted: 'bg-status-today-tint text-status-today-ink',
@@ -160,24 +217,67 @@ const STATUS_STYLES = {
 const amount = (value, unit) =>
   unit === 'units' ? String(Number(value)) : formatQuantity(value, unit)
 
+const compact = (text) =>
+  String(text ?? '')
+    .replace(/\s+/g, '')
+    .toLowerCase()
+
+// The recipe measure next to what was taken in the unit of the pantry item: "1 cup ≈ 0.139 kg"
+// when estimated, "1 cup = 240 mL" when exact. Only "Used …" when the measure says the same
+// ("250 ml"), for counted pieces, for amounts typed by the user and for a second batch.
+function usedLabel(entry, firstBatch) {
+  const taken = amount(entry.removed, entry.unit)
+  if (
+    !firstBatch ||
+    entry.adjusted ||
+    !entry.measure ||
+    entry.unit === 'units' ||
+    compact(entry.measure) === compact(taken)
+  )
+    return `Used ${taken}`
+  return `${entry.measure} ${entry.approximate ? '≈' : '='} ${taken}`
+}
+
+function howLabel(entry) {
+  if (entry.adjusted) return 'Changed by you'
+  if (!entry.approximate) return ''
+  return entry.typical ? `Typical weight of ${entry.typical}` : 'Estimated as water (1 g = 1 mL)'
+}
+
 // One row per pantry item used, then the ingredients whose measure could not be converted.
-const rows = computed(() => [
-  ...props.summary.consumed.map((entry, index) => ({
-    key: `consumed-${index}`,
-    name: entry.name,
-    status: entry.depleted ? 'depleted' : 'removed',
-    used: `Used ${entry.approximate ? '≈ ' : ''}${amount(entry.removed, entry.unit)}`,
-    before: amount(entry.before, entry.unit),
-    after: entry.depleted ? 'Used up · removed' : amount(entry.remaining, entry.unit),
-  })),
-  ...props.summary.skipped.map((entry, index) => ({
-    key: `skipped-${index}`,
-    name: entry.name,
-    status: 'skipped',
-    used: entry.measure ? `“${entry.measure}” can't be measured` : 'No amount in the recipe',
-    after: 'Not removed',
-  })),
-])
+const rows = computed(() => {
+  const seen = new Set()
+  return [
+    ...props.summary.consumed.map((entry, index) => {
+      const firstBatch = !seen.has(entry.name)
+      seen.add(entry.name)
+      return {
+        key: `consumed-${index}`,
+        name: entry.name,
+        status: entry.depleted ? 'depleted' : 'removed',
+        used: usedLabel(entry, firstBatch),
+        how: howLabel(entry),
+        before: amount(entry.before, entry.unit),
+        after: entry.depleted ? 'Used up · removed' : amount(entry.remaining, entry.unit),
+      }
+    }),
+    ...props.summary.skipped.map((entry, index) => ({
+      key: `skipped-${index}`,
+      name: entry.name,
+      status: 'skipped',
+      used: entry.adjusted
+        ? 'None used'
+        : entry.measure
+          ? `“${entry.measure}” can't be weighed`
+          : 'No amount in the recipe',
+      how: entry.adjusted ? 'Changed by you' : 'Tap Adjust to say how much',
+      after: 'Not removed',
+    })),
+  ]
+})
+
+// The lime note explains the ≈ amounts while there is at least one.
+const hasEstimates = computed(() => props.summary.consumed.some((entry) => entry.approximate))
 
 const isAdded = (ingredient) => props.addedNames.includes(ingredient.name)
 const toAdd = computed(() => props.summary.missing.filter((ingredient) => !isAdded(ingredient)))

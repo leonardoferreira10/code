@@ -1,9 +1,11 @@
 // US-40 (Meal Completion): pure helpers that work out what a recipe takes from the pantry
 // (no Vue, no storage). Recipes use free-text measures ("2", "250ml", "1 tbsp", "2 cloves"),
 // the pantry uses g, kg, mL, L or units, so every quantity goes through a base unit first:
-// grams (mass), millilitres (volume) or units (count).
+// grams (mass), millilitres (volume) or units (count). Between mass and volume the amount is an
+// estimate: the typical density of the ingredient (FAO/INFOODS) or, when unknown, water.
 
-import { sameIngredient } from '@/utils/recipes'
+import { TYPICAL_DENSITIES } from '@/constants/typicalDensities'
+import { normalizeIngredient, sameIngredient } from '@/utils/recipes'
 
 // Pantry units and how many base units each one holds.
 const PANTRY_UNITS = {
@@ -99,18 +101,39 @@ export function parseMeasure(measure) {
   return null
 }
 
+// Every name of the density table, written as the pantry compares names ("Rolled Oats" = "rolled oat").
+const DENSITIES = new Map(
+  TYPICAL_DENSITIES.flatMap((entry) =>
+    entry.names.map((name) => [normalizeIngredient(name), entry]),
+  ),
+)
+
+/** Typical density of an ingredient: { label, density } in g per mL, or null when unknown. */
+export function typicalDensity(name) {
+  const entry = DENSITIES.get(normalizeIngredient(name))
+  return entry ? { label: entry.label, density: entry.density } : null
+}
+
 /**
- * Converts a parsed measure into a pantry unit. Mass and volume are converted with the density
- * of water (1 g = 1 mL), so the result is approximate. Pieces cannot become grams: null.
+ * Converts a parsed measure into a pantry unit. Mass and volume use the typical density of the
+ * ingredient (water, 1 g = 1 mL, when unknown), so the result is approximate and rounded to whole
+ * grams or millilitres, with `typical` naming the food whose density was used. Pieces cannot
+ * become grams: null.
  */
-export function toPantryUnit(parsed, unit) {
+export function toPantryUnit(parsed, unit, name) {
   const target = PANTRY_UNITS[unit]
   if (!parsed || !target) return null
   if (parsed.kind === target.kind)
-    return { amount: parsed.amount / target.factor, approximate: false }
-  if (parsed.kind !== 'count' && target.kind !== 'count')
-    return { amount: parsed.amount / target.factor, approximate: true }
-  return null
+    return { amount: parsed.amount / target.factor, approximate: false, typical: null }
+  if (parsed.kind === 'count' || target.kind === 'count') return null
+  const typical = typicalDensity(name)
+  const density = typical?.density ?? 1
+  const base = parsed.kind === 'volume' ? parsed.amount * density : parsed.amount / density
+  return {
+    amount: Math.max(1, Math.round(base)) / target.factor,
+    approximate: true,
+    typical: typical?.label ?? null,
+  }
 }
 
 // Three decimals keep small amounts in kg or L (1 tbsp = 0.015 L).
@@ -127,8 +150,10 @@ const byExpiration = (a, b) => a.expirationDate.localeCompare(b.expirationDate)
 
 /**
  * What cooking the recipe takes from the pantry, without changing it.
- * - consumed: ingredients taken from the pantry (amount before, removed and left, used up or not)
- * - skipped: ingredients in the pantry whose measure cannot be converted (nothing removed)
+ * - consumed: one entry per pantry item used (amount before, removed and left, used up or not,
+ *   approximate when estimated and `typical` with the food whose density was used)
+ * - skipped: ingredients in the pantry whose measure cannot be converted (nothing removed);
+ *   `id`, `unit` and `before` are those of the first item, so the amount can still be adjusted
  * - missing: ingredients that are not in the pantry (each name once)
  * - updates: [{ id, quantity }] for the pantry; quantity 0 means the item is used up
  */
@@ -148,13 +173,17 @@ export function planMealCompletion(ingredients, pantryItems) {
       continue
     }
 
-    // Base units (g, mL or units) still to take; several batches of the same item
+    // Recipe base units (g, mL or units) still to take; several batches of the same item
     // (e.g. two packs of butter) are emptied one after the other.
     const parsed = parseMeasure(ingredient.measure)
     let left = parsed?.amount ?? 0
     let converted = false
     for (const batch of batches) {
-      const needed = toPantryUnit(parsed && { ...parsed, amount: left }, batch.unit)
+      const needed = toPantryUnit(
+        parsed && { ...parsed, amount: left },
+        batch.unit,
+        ingredient.name,
+      )
       if (!needed || left <= 0) continue
       converted = true
       const amount = Math.min(needed.amount, stock.get(batch.id))
@@ -162,8 +191,10 @@ export function planMealCompletion(ingredients, pantryItems) {
       const before = stock.get(batch.id)
       const remaining = roundQuantity(before - amount)
       stock.set(batch.id, remaining)
-      left = roundQuantity(left - amount * PANTRY_UNITS[batch.unit].factor)
+      // The share of the measure this batch covered, so it also works between mass and volume.
+      left = roundQuantity(left * (1 - amount / needed.amount))
       consumed.push({
+        id: batch.id,
         name: ingredient.name,
         measure: ingredient.measure,
         unit: batch.unit,
@@ -172,9 +203,19 @@ export function planMealCompletion(ingredients, pantryItems) {
         remaining,
         depleted: remaining <= 0,
         approximate: needed.approximate,
+        typical: needed.typical,
       })
     }
-    if (!converted) skipped.push({ name: ingredient.name, measure: ingredient.measure })
+    if (!converted) {
+      const [first] = batches
+      skipped.push({
+        id: first.id,
+        name: ingredient.name,
+        measure: ingredient.measure,
+        unit: first.unit,
+        before: stock.get(first.id),
+      })
+    }
   }
 
   const updates = pantryItems

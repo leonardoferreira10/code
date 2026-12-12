@@ -27,6 +27,13 @@ export function useMealCompletion(recipe) {
     undone.value = true
   }
 
+  // "Adjust amounts": puts the pantry back and takes the amounts the user typed instead.
+  function adjust(rows) {
+    if (!summary.value || undone.value) return
+    pantry.undoConsumption(summary.value.previous)
+    summary.value = { ...summary.value, ...pantry.applyAmounts(rows) }
+  }
+
   const listItemFor = (name) => shoppingList.items.find((item) => sameIngredient(item.name, name))
 
   // Names of the missing ingredients that are on the shopping list.
@@ -55,6 +62,7 @@ export function useMealCompletion(recipe) {
     addedNames,
     complete,
     undo,
+    adjust,
     addMissing,
     addAllMissing,
     removeMissing,

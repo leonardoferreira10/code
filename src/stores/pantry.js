@@ -123,6 +123,54 @@ export const usePantryStore = defineStore('pantry', () => {
     restoreItems(previous)
   }
 
+  // US-40 "Adjust amounts": takes the amounts the user typed, after Undo put the pantry back.
+  // `rows` are { id, name, measure, unit, value, estimated, typical, changed }, with the value in
+  // the unit of the pantry item. Returns the same shape as consumeIngredients (without missing).
+  function applyAmounts(rows) {
+    // A recipe can list the same ingredient twice, so every row takes from the same stock.
+    const stock = new Map(items.value.map((item) => [item.id, item.quantity]))
+    const consumed = [],
+      skipped = []
+    for (const row of rows) {
+      const before = stock.get(row.id) ?? 0
+      const used = Math.min(Math.max(Number(row.value) || 0, 0), before)
+      if (used <= 0) {
+        skipped.push({
+          id: row.id,
+          name: row.name,
+          measure: row.measure,
+          unit: row.unit,
+          before,
+          adjusted: row.changed,
+        })
+        continue
+      }
+      const remaining = Math.round((before - used) * 1000) / 1000
+      stock.set(row.id, remaining)
+      consumed.push({
+        id: row.id,
+        name: row.name,
+        measure: row.measure,
+        unit: row.unit,
+        before,
+        removed: used,
+        remaining,
+        depleted: remaining <= 0,
+        // Amounts left as they were stay estimates; typed ones are the user's.
+        approximate: row.estimated && !row.changed,
+        typical: row.typical ?? null,
+        adjusted: row.changed,
+      })
+    }
+    const previous = items.value
+      .map((item, index) => ({ item: { ...item }, index }))
+      .filter(({ item }) => stock.get(item.id) !== item.quantity)
+    for (const item of items.value) item.quantity = stock.get(item.id)
+    items.value = items.value.filter((item) => item.quantity > 0)
+    persist()
+    return { consumed, skipped, previous }
+  }
+
   return {
     items,
     categories,
@@ -132,6 +180,7 @@ export const usePantryStore = defineStore('pantry', () => {
     restoreItems,
     consumeIngredients,
     undoConsumption,
+    applyAmounts,
     replaceAll,
   }
 })

@@ -188,6 +188,7 @@
           :added-names="addedNames"
           class="mt-5"
           @undo="undo"
+          @adjust="adjust"
           @add="addMissing"
           @add-all="addAllMissing"
           @remove="removeMissing"
@@ -288,6 +289,7 @@ const {
   addedNames,
   complete,
   undo,
+  adjust,
   addMissing,
   addAllMissing,
   removeMissing,
